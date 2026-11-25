@@ -15,6 +15,18 @@ function renderRoute(path: string) {
 }
 
 describe('AppRoutes', () => {
+  it('renderiza a página inicial demonstrativa sem expor link de SuperAdmin', async () => {
+    renderRoute('/');
+    const heading = await screen.findByRole('heading', {
+      name: /Seu delivery, sua marca, seus clientes\./i,
+    });
+    expect(heading).toBeInTheDocument();
+    expect(
+      screen.getByRole('link', { name: /Conhecer cardápio demonstrativo/i }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/SuperAdmin/i)).not.toBeInTheDocument();
+  });
+
   it.each([
     ['/loja/campos-pizza', /Combo Super Gigante \+ Brotinho Doce/i],
     ['/loja/campos-pizza/cardapio', /Cardápio — Campos Pizza/i],

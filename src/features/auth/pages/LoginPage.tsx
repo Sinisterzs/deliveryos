@@ -5,6 +5,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Lock, ShieldCheck } from 'lucide-react';
 import { APP_NAME } from '@/config/constants';
+import { env } from '@/config/env';
 import { useAuth } from '@/features/auth/auth-context';
 
 const loginSchema = z.object({
@@ -134,9 +135,12 @@ export function LoginPage() {
         <div className="mt-6 flex items-center justify-between border-t border-[#2C2C2C] pt-4 text-xs text-[#A3A3A3]">
           <span className="inline-flex items-center gap-1">
             <ShieldCheck className="h-3.5 w-3.5 text-[#E52535]" />
-            Protegido por RLS
+            Acesso seguro
           </span>
-          <Link to="/loja/campos-pizza" className="hover:text-white">
+          <Link
+            to={`/loja/${env.VITE_DEFAULT_TENANT_SLUG}`}
+            className="hover:text-white"
+          >
             Voltar à loja
           </Link>
         </div>

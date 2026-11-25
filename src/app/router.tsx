@@ -1,7 +1,7 @@
 import { lazy, Suspense } from 'react';
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import { StorefrontShell } from '@/components/layout/StorefrontShell';
-import { DevEntryPage } from '@/components/feedback/DevEntryPage';
+import { LandingPage } from '@/features/landing/pages/LandingPage';
 import { NotFoundPage } from '@/components/feedback/NotFoundPage';
 import { StoreHomePage } from '@/features/storefront/pages/StoreHomePage';
 import { StoreMenuPage } from '@/features/storefront/pages/StoreMenuPage';
@@ -141,7 +141,7 @@ export function AppRoutes() {
   return (
     <Suspense fallback={<RouteFallback />}>
       <Routes>
-        <Route path="/" element={<DevEntryPage />} />
+        <Route path="/" element={<LandingPage />} />
         <Route path="/login" element={<LoginPage />} />
         <Route path="/convite/:token" element={<AcceptInvitePage />} />
         <Route path="/privacidade" element={<LegalDocumentPage kind="privacy" />} />
