@@ -35,21 +35,21 @@ const checkoutSchema = z
     if (data.fulfillmentType === 'delivery') {
       if (!data.street || data.street.trim().length < 2) {
         ctx.addIssue({
-          code: z.ZodIssueCode.custom,
+          code: 'custom',
           path: ['street'],
           message: 'Informe a rua para entrega',
         });
       }
       if (!data.number || data.number.trim().length < 1) {
         ctx.addIssue({
-          code: z.ZodIssueCode.custom,
+          code: 'custom',
           path: ['number'],
           message: 'Informe o número',
         });
       }
       if (!data.zoneId) {
         ctx.addIssue({
-          code: z.ZodIssueCode.custom,
+          code: 'custom',
           path: ['zoneId'],
           message: 'Selecione o bairro',
         });

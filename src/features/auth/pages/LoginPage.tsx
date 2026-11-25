@@ -8,7 +8,7 @@ import { APP_NAME } from '@/config/constants';
 import { useAuth } from '@/features/auth/auth-context';
 
 const loginSchema = z.object({
-  email: z.string().email('Informe um e-mail válido'),
+  email: z.email('Informe um e-mail válido'),
   password: z.string().min(6, 'A senha deve ter pelo menos 6 caracteres'),
 });
 
@@ -66,8 +66,7 @@ export function LoginPage() {
 
         {!isConfigured ? (
           <div className="mt-5 rounded-lg border border-amber-500/30 bg-amber-500/10 p-3.5 text-xs text-amber-200">
-            Conexão com o Supabase ainda não configurada neste ambiente
-            (`.env.local`).
+            Conexão com o banco de dados ainda não configurada neste ambiente.
           </div>
         ) : null}
 
