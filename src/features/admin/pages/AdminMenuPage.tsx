@@ -14,9 +14,23 @@ import { formatCurrencyFromCents } from '@/lib/format';
 import { uploadTenantAsset } from '@/lib/storage';
 import { getSupabaseClient } from '@/lib/supabase';
 import { useAdminContext } from '@/features/admin/admin-context';
+import {
+  CategoriesManager,
+  FlavorsManager,
+  SimpleOptionManager,
+  SizesManager,
+} from '@/features/admin/components/CatalogEntityManager';
+import { FlavorPricesMatrix } from '@/features/admin/components/FlavorPricesMatrix';
 import type { Database, ProductKindDb } from '@/types/database';
 
-type MenuTab = 'products' | 'categories' | 'sizes' | 'flavors' | 'crusts' | 'extras';
+type MenuTab =
+  | 'products'
+  | 'categories'
+  | 'sizes'
+  | 'flavors'
+  | 'matrix'
+  | 'crusts'
+  | 'extras';
 type ProductRow = Database['public']['Tables']['products']['Row'];
 const PAGE_SIZE = 12;
 
@@ -51,28 +65,27 @@ export function AdminMenuPage() {
   const [prodSoldOut, setProdSoldOut] = useState(false);
   const [savingProd, setSavingProd] = useState(false);
 
-  // Quick create para outras abas
-  const [newName, setNewName] = useState('');
-  const [newPriceReais, setNewPriceReais] = useState('');
-
   const { data: catalog, isPending } = useQuery({
     queryKey: ['admin-menu-catalog', tenant?.id],
     enabled: Boolean(supabase && tenant?.id),
     queryFn: async () => {
       if (!supabase || !tenant) return null;
-      const [cats, prods, sizes, flavors, crusts, extras] = await Promise.all([
-        supabase.from('categories').select('*').eq('tenant_id', tenant.id).order('sort_order'),
-        supabase.from('products').select('*').eq('tenant_id', tenant.id).order('sort_order'),
-        supabase.from('pizza_sizes').select('*').eq('tenant_id', tenant.id).order('sort_order'),
-        supabase.from('pizza_flavors').select('*').eq('tenant_id', tenant.id).order('sort_order'),
-        supabase.from('crusts').select('*').eq('tenant_id', tenant.id).order('sort_order'),
-        supabase.from('extras').select('*').eq('tenant_id', tenant.id).order('sort_order'),
-      ]);
+      const [cats, prods, sizes, flavors, flavorPrices, crusts, extras] =
+        await Promise.all([
+          supabase.from('categories').select('*').eq('tenant_id', tenant.id).order('sort_order'),
+          supabase.from('products').select('*').eq('tenant_id', tenant.id).order('sort_order'),
+          supabase.from('pizza_sizes').select('*').eq('tenant_id', tenant.id).order('sort_order'),
+          supabase.from('pizza_flavors').select('*').eq('tenant_id', tenant.id).order('sort_order'),
+          supabase.from('flavor_prices').select('*').eq('tenant_id', tenant.id),
+          supabase.from('crusts').select('*').eq('tenant_id', tenant.id).order('sort_order'),
+          supabase.from('extras').select('*').eq('tenant_id', tenant.id).order('sort_order'),
+        ]);
       return {
         categories: cats.data ?? [],
         products: prods.data ?? [],
         sizes: sizes.data ?? [],
         flavors: flavors.data ?? [],
+        flavorPrices: flavorPrices.data ?? [],
         crusts: crusts.data ?? [],
         extras: extras.data ?? [],
       };
@@ -208,32 +221,6 @@ export function AdminMenuPage() {
     await invalidate();
   };
 
-  const handleQuickCreateCategory = async () => {
-    if (!supabase || !tenant || !canManageCatalog || !newName.trim()) return;
-    const slug = newName.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-');
-    await supabase.from('categories').insert({
-      tenant_id: tenant.id,
-      name: newName.trim(),
-      slug: `${slug}-${Date.now().toString(36)}`,
-    });
-    setNewName('');
-    setFeedback('Categoria criada.');
-    await invalidate();
-  };
-
-  const handleQuickCreateExtra = async () => {
-    if (!supabase || !tenant || !canManageCatalog || !newName.trim()) return;
-    await supabase.from('extras').insert({
-      tenant_id: tenant.id,
-      name: newName.trim(),
-      price_cents: parseReais(newPriceReais),
-    });
-    setNewName('');
-    setNewPriceReais('');
-    setFeedback('Adicional criado.');
-    await invalidate();
-  };
-
   const handlePricingRuleChange = async (
     rule: 'highest_flavor' | 'average_flavor',
   ) => {
@@ -307,6 +294,7 @@ export function AdminMenuPage() {
             ['categories', 'Categorias'],
             ['sizes', 'Tamanhos'],
             ['flavors', 'Sabores'],
+            ['matrix', 'Matriz de preços'],
             ['crusts', 'Bordas'],
             ['extras', 'Adicionais'],
           ] as const
@@ -514,126 +502,109 @@ export function AdminMenuPage() {
         </div>
       ) : null}
 
-      {!isPending && tab === 'categories' ? (
-        <div className="space-y-4">
-          {canManageCatalog ? (
-            <div className="flex flex-wrap gap-2">
-              <input
-                type="text"
-                value={newName}
-                onChange={(e) => setNewName(e.target.value)}
-                placeholder="Nome da nova categoria"
-                className={`rounded-lg border px-3 py-2 text-xs ${inputClass}`}
-              />
-              <button
-                type="button"
-                onClick={() => void handleQuickCreateCategory()}
-                className="inline-flex items-center gap-1 rounded-lg bg-[#dc2626] px-3 py-2 text-xs font-semibold text-white"
-              >
-                <Plus className="h-3.5 w-3.5" />
-                <span>Adicionar</span>
-              </button>
-            </div>
-          ) : null}
-          <ul className="space-y-2 text-xs">
-            {(catalog?.categories ?? []).map((c) => (
-              <li
-                key={c.id}
-                className={`flex justify-between rounded-lg border p-3 ${surfaceClass}`}
-              >
-                <span className="font-bold">{c.name}</span>
-                <span className={mutedClass}>{c.slug}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
+      {!isPending && tenant && tab === 'categories' ? (
+        <CategoriesManager
+          tenantId={tenant.id}
+          categories={catalog?.categories ?? []}
+          canManageCatalog={canManageCatalog}
+          surfaceClass={surfaceClass}
+          mutedClass={mutedClass}
+          inputClass={inputClass}
+          onChanged={async (msg) => {
+            setErrorMsg(null);
+            setFeedback(msg);
+            await invalidate();
+          }}
+          onError={(msg) => setErrorMsg(msg)}
+        />
       ) : null}
 
-      {!isPending && tab === 'sizes' ? (
-        <div className="grid gap-3 text-xs sm:grid-cols-2 lg:grid-cols-3">
-          {(catalog?.sizes ?? []).map((s) => (
-            <div key={s.id} className={`rounded-xl border p-4 ${surfaceClass}`}>
-              <p className="text-sm font-bold">{s.name}</p>
-              <p className={mutedClass}>
-                {s.diameter_cm} cm • {s.slices} fatias • Até {s.max_flavors} sabores
-              </p>
-              <p className="mt-2 font-bold tabular-nums">
-                {formatCurrencyFromCents(s.starting_price_cents)}
-              </p>
-            </div>
-          ))}
-        </div>
+      {!isPending && tenant && tab === 'sizes' ? (
+        <SizesManager
+          tenantId={tenant.id}
+          sizes={catalog?.sizes ?? []}
+          canManageCatalog={canManageCatalog}
+          surfaceClass={surfaceClass}
+          mutedClass={mutedClass}
+          inputClass={inputClass}
+          onChanged={async (msg) => {
+            setErrorMsg(null);
+            setFeedback(msg);
+            await invalidate();
+          }}
+          onError={(msg) => setErrorMsg(msg)}
+        />
       ) : null}
 
-      {!isPending && tab === 'flavors' ? (
-        <div className="grid gap-3 text-xs sm:grid-cols-2">
-          {(catalog?.flavors ?? []).map((f) => (
-            <div key={f.id} className={`rounded-xl border p-4 ${surfaceClass}`}>
-              <p className="text-sm font-bold">{f.name}</p>
-              <p className={mutedClass}>{f.category_label}</p>
-            </div>
-          ))}
-        </div>
+      {!isPending && tenant && tab === 'flavors' ? (
+        <FlavorsManager
+          tenantId={tenant.id}
+          flavors={catalog?.flavors ?? []}
+          canManageCatalog={canManageCatalog}
+          surfaceClass={surfaceClass}
+          mutedClass={mutedClass}
+          inputClass={inputClass}
+          onChanged={async (msg) => {
+            setErrorMsg(null);
+            setFeedback(msg);
+            await invalidate();
+          }}
+          onError={(msg) => setErrorMsg(msg)}
+        />
       ) : null}
 
-      {!isPending && tab === 'crusts' ? (
-        <div className="grid gap-3 text-xs sm:grid-cols-2">
-          {(catalog?.crusts ?? []).map((c) => (
-            <div
-              key={c.id}
-              className={`flex justify-between rounded-xl border p-4 ${surfaceClass}`}
-            >
-              <span className="font-bold">{c.name}</span>
-              <span className="tabular-nums">
-                {formatCurrencyFromCents(c.price_cents)}
-              </span>
-            </div>
-          ))}
-        </div>
+      {!isPending && tenant && tab === 'matrix' ? (
+        <FlavorPricesMatrix
+          tenantId={tenant.id}
+          flavors={catalog?.flavors ?? []}
+          sizes={catalog?.sizes ?? []}
+          flavorPrices={catalog?.flavorPrices ?? []}
+          canManageCatalog={canManageCatalog}
+          surfaceClass={surfaceClass}
+          mutedClass={mutedClass}
+          inputClass={inputClass}
+          onSaved={async () => {
+            await invalidate();
+          }}
+        />
       ) : null}
 
-      {!isPending && tab === 'extras' ? (
-        <div className="space-y-4">
-          {canManageCatalog ? (
-            <div className="flex flex-wrap gap-2">
-              <input
-                type="text"
-                value={newName}
-                onChange={(e) => setNewName(e.target.value)}
-                placeholder="Nome do adicional"
-                className={`rounded-lg border px-3 py-2 text-xs ${inputClass}`}
-              />
-              <input
-                type="text"
-                value={newPriceReais}
-                onChange={(e) => setNewPriceReais(e.target.value)}
-                placeholder="Preço (ex: 8,00)"
-                className={`w-32 rounded-lg border px-3 py-2 text-xs ${inputClass}`}
-              />
-              <button
-                type="button"
-                onClick={() => void handleQuickCreateExtra()}
-                className="inline-flex items-center gap-1 rounded-lg bg-[#dc2626] px-3 py-2 text-xs font-semibold text-white"
-              >
-                <Plus className="h-3.5 w-3.5" />
-                <span>Adicionar</span>
-              </button>
-            </div>
-          ) : null}
-          <div className="grid gap-3 text-xs sm:grid-cols-2">
-            {(catalog?.extras ?? []).map((e) => (
-              <div
-                key={e.id}
-                className={`flex justify-between rounded-xl border p-4 ${surfaceClass}`}
-              >
-                <span className="font-bold">{e.name}</span>
-                <span className="tabular-nums">
-                  {formatCurrencyFromCents(e.price_cents)}
-                </span>
-              </div>
-            ))}
-          </div>
-        </div>
+      {!isPending && tenant && tab === 'crusts' ? (
+        <SimpleOptionManager
+          table="crusts"
+          title="Borda"
+          tenantId={tenant.id}
+          items={catalog?.crusts ?? []}
+          canManageCatalog={canManageCatalog}
+          surfaceClass={surfaceClass}
+          mutedClass={mutedClass}
+          inputClass={inputClass}
+          onChanged={async (msg) => {
+            setErrorMsg(null);
+            setFeedback(msg);
+            await invalidate();
+          }}
+          onError={(msg) => setErrorMsg(msg)}
+        />
+      ) : null}
+
+      {!isPending && tenant && tab === 'extras' ? (
+        <SimpleOptionManager
+          table="extras"
+          title="Adicional"
+          tenantId={tenant.id}
+          items={catalog?.extras ?? []}
+          canManageCatalog={canManageCatalog}
+          surfaceClass={surfaceClass}
+          mutedClass={mutedClass}
+          inputClass={inputClass}
+          onChanged={async (msg) => {
+            setErrorMsg(null);
+            setFeedback(msg);
+            await invalidate();
+          }}
+          onError={(msg) => setErrorMsg(msg)}
+        />
       ) : null}
 
       {productModalOpen ? (

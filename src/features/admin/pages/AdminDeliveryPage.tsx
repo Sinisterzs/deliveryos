@@ -4,10 +4,10 @@ import { Edit3, Plus, Save } from 'lucide-react';
 import { formatCurrencyFromCents } from '@/lib/format';
 import { getSupabaseClient } from '@/lib/supabase';
 import { useAdminContext } from '@/features/admin/admin-context';
+import { BusinessHoursEditor } from '@/features/admin/components/BusinessHoursEditor';
 import type { Database } from '@/types/database';
 
 type ZoneRow = Database['public']['Tables']['delivery_zones']['Row'];
-const DAY_NAMES = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
 
 export function AdminDeliveryPage() {
   const { tenant, canManageCatalog, refetchTenant, surfaceClass, mutedClass, inputClass } =
@@ -334,22 +334,22 @@ export function AdminDeliveryPage() {
       </section>
 
       {/* Seção 3: Horários de Funcionamento */}
-      <section className={`rounded-xl border p-4 text-xs ${surfaceClass}`}>
-        <h2 className="text-sm font-bold">Horários de Funcionamento</h2>
-        <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
-          {hours.map((h) => (
-            <div
-              key={h.id}
-              className="flex items-center justify-between rounded-lg border border-inherit px-3 py-2"
-            >
-              <span className="font-bold">{DAY_NAMES[h.day_of_week] ?? h.day_of_week}</span>
-              <span className={mutedClass}>
-                {h.is_closed ? 'Fechado' : `${h.opens_at} – ${h.closes_at}`}
-              </span>
-            </div>
-          ))}
-        </div>
-      </section>
+      {tenant ? (
+        <BusinessHoursEditor
+          tenantId={tenant.id}
+          hours={hours}
+          canManageCatalog={canManageCatalog}
+          surfaceClass={surfaceClass}
+          mutedClass={mutedClass}
+          inputClass={inputClass}
+          onSaved={async () => {
+            await queryClient.invalidateQueries({
+              queryKey: ['admin-business-hours', tenant.id],
+            });
+            await refetchTenant();
+          }}
+        />
+      ) : null}
     </div>
   );
 }

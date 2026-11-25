@@ -42,4 +42,41 @@ describe('cart-revalidation', () => {
     expect(result.priceChanges).toHaveLength(1);
     expect(result.removedItems).toHaveLength(2);
   });
+
+  it('remove produto esgotado e pizza com sabor ou combinação indisponível', () => {
+    const modifiedCatalog = {
+      ...CAMPOS_PIZZA_DATA,
+      products: CAMPOS_PIZZA_DATA.products.filter(
+        (p) => p.id !== 'prod-beb-coca-2l',
+      ),
+      pizzaFlavors: CAMPOS_PIZZA_DATA.pizzaFlavors.slice(0, 1),
+    };
+
+    const items: CartItem[] = [
+      {
+        id: 'sold-out-1',
+        productId: 'prod-beb-coca-2l',
+        kind: 'standard',
+        tenantId: CAMPOS_PIZZA_DATA.tenant.id,
+        name: 'Coca 2L',
+        quantity: 1,
+        previewUnitPriceCents: 1400,
+      },
+      {
+        id: 'paused-flavor-pizza',
+        productId: 'pizza-custom',
+        kind: 'pizza',
+        tenantId: CAMPOS_PIZZA_DATA.tenant.id,
+        name: 'Pizza Média',
+        sizeId: CAMPOS_PIZZA_DATA.pizzaSizes[0]?.id,
+        flavorIds: ['sabor-removido'],
+        quantity: 1,
+        previewUnitPriceCents: 5500,
+      },
+    ];
+
+    const result = revalidateCartAgainstCatalog(items, modifiedCatalog);
+    expect(result.validItems).toHaveLength(0);
+    expect(result.removedItems).toHaveLength(2);
+  });
 });

@@ -40,13 +40,13 @@ export function LoginPage() {
   const redirectParam = searchParams.get('redirect');
 
   useEffect(() => {
-    if (!isLoading && user) {
+    if (!isLoading && user && !isSubmitting) {
       navigate(
         resolvePostLoginPath({ redirectParam, profile, memberships }),
         { replace: true },
       );
     }
-  }, [isLoading, user, redirectParam, profile, memberships, navigate]);
+  }, [isLoading, user, isSubmitting, redirectParam, profile, memberships, navigate]);
 
   const onSubmit = async (values: LoginFormValues) => {
     setSubmitError(null);

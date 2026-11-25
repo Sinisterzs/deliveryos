@@ -204,8 +204,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (error || !data.user) {
         throw new Error('E-mail ou senha inválidos.');
       }
+      const details = await loadUserDetails(data.user.id);
       setSession(data.session);
-      return loadUserDetails(data.user.id);
+      return details;
     },
     [supabase, loadUserDetails],
   );

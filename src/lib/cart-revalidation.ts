@@ -72,11 +72,21 @@ export function revalidateCartAgainstCatalog(
         }
       }
 
-      const flavorPrices = flavors.map(
-        (f) => f.pricesBySizeCents[size.id] ?? size.startingPriceCents,
-      );
+      const flavorPrices = flavors.map((f) => {
+        const hasMatrix = Object.keys(f.pricesBySizeCents).length > 0;
+        if (hasMatrix && f.pricesBySizeCents[size.id] === undefined) {
+          return null;
+        }
+        return f.pricesBySizeCents[size.id] ?? size.startingPriceCents;
+      });
+
+      if (flavorPrices.some((p) => p === null)) {
+        removedItems.push(item);
+        continue;
+      }
+
       const baseCents = calculatePizzaPreviewCents(
-        flavorPrices,
+        flavorPrices as number[],
         storefront.tenant.pizzaPricingRule,
       );
       const currentUnitPriceCents = baseCents + crustPrice + extrasPrice;

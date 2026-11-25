@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -102,14 +102,9 @@ export function StoreCheckoutPage() {
     return revalidateCartAgainstCatalog(items, storefront);
   }, [items, storefront]);
 
-  useEffect(() => {
-    if (
-      revalidation.removedItems.length > 0 ||
-      revalidation.priceChanges.length > 0
-    ) {
-      syncRevalidatedItems(slug, revalidation.validItems);
-    }
-  }, [revalidation, slug, syncRevalidatedItems]);
+  const hasPendingCartChanges =
+    revalidation.removedItems.length > 0 ||
+    revalidation.priceChanges.length > 0;
 
   const {
     register,
@@ -217,6 +212,13 @@ export function StoreCheckoutPage() {
   const onSubmit = async (values: CheckoutFormValues) => {
     setSubmitError(null);
 
+    if (hasPendingCartChanges) {
+      setSubmitError(
+        'Revise e confirme as alterações do carrinho antes de finalizar o pedido.',
+      );
+      return;
+    }
+
     if (!canAcceptRealOrders) {
       setSubmitError(
         'O recebimento de pedidos online está desabilitado para este estabelecimento.',
@@ -303,6 +305,44 @@ export function StoreCheckoutPage() {
       <h1 className="text-2xl font-extrabold tracking-tight text-[var(--tenant-text)]">
         Finalizar Pedido
       </h1>
+
+      {hasPendingCartChanges ? (
+        <div
+          role="alert"
+          className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-4 text-xs text-amber-200 space-y-2"
+        >
+          <p className="font-bold text-amber-100">
+            O cardápio foi atualizado enquanto você montava o pedido:
+          </p>
+          {revalidation.removedItems.map((rem) => (
+            <p key={rem.id}>
+              • <strong>{rem.name}</strong> ficou indisponível e será removido.
+            </p>
+          ))}
+          {revalidation.priceChanges.map((chg) => (
+            <p key={chg.itemId}>
+              • <strong>{chg.itemName}</strong>: preço alterado de{' '}
+              {formatCurrencyFromCents(chg.oldPriceCents)} para{' '}
+              <strong>{formatCurrencyFromCents(chg.newPriceCents)}</strong>.
+            </p>
+          ))}
+          <div className="flex flex-wrap gap-2 pt-1">
+            <button
+              type="button"
+              onClick={() => syncRevalidatedItems(slug, revalidation.validItems)}
+              className="rounded-lg bg-amber-500 px-3 py-1.5 font-semibold text-black hover:bg-amber-400"
+            >
+              Confirmar alterações e atualizar total
+            </button>
+            <Link
+              to={`/loja/${slug}/cardapio`}
+              className="rounded-lg border border-amber-400/40 px-3 py-1.5 font-semibold text-amber-100 hover:bg-amber-500/20"
+            >
+              Revisar no cardápio
+            </Link>
+          </div>
+        </div>
+      ) : null}
 
       <form
         onSubmit={handleSubmit(onSubmit)}
@@ -678,7 +718,7 @@ export function StoreCheckoutPage() {
 
           <button
             type="submit"
-            disabled={!canAcceptRealOrders || isSubmitting}
+            disabled={!canAcceptRealOrders || isSubmitting || hasPendingCartChanges}
             className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-lg bg-[var(--tenant-primary)] px-4 py-3 text-sm font-semibold text-white transition hover:bg-[var(--tenant-primary-hover)] disabled:cursor-not-allowed disabled:opacity-50"
           >
             {isSubmitting ? (
