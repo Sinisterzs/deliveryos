@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Sem conexão — DeliveryOS</title>
+    <style>
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: #121212;
+        color: #f8f5f0;
+        font-family: system-ui, -apple-system, sans-serif;
+        padding: 24px;
+      }
+      .card {
+        max-width: 420px;
+        background: #1c1c1c;
+        border: 1px solid #2c2c2c;
+        border-radius: 12px;
+        padding: 24px;
+        text-align: center;
+      }
+      h1 {
+        font-size: 18px;
+        margin: 0 0 8px;
+      }
+      p {
+        font-size: 14px;
+        color: #a3a3a3;
+        line-height: 1.5;
+        margin: 0 0 16px;
+      }
+      button {
+        background: #e52535;
+        color: #fff;
+        border: 0;
+        border-radius: 8px;
+        padding: 10px 18px;
+        font-weight: 600;
+        cursor: pointer;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="card">
+      <h1>Você está sem conexão</h1>
+      <p>
+        Não é possível finalizar ou acompanhar pedidos sem internet. Verifique
+        sua conexão e tente novamente.
+      </p>
+      <button onclick="window.location.reload()">Tentar novamente</button>
+    </main>
+  </body>
+</html>

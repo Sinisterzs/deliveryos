@@ -1,0 +1,226 @@
+import { useMemo, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { Download, Search } from 'lucide-react';
+import { ORDER_STATUS_LABELS, PAYMENT_METHOD_LABELS } from '@/config/constants';
+import { formatCurrencyFromCents, formatDateTimeBR } from '@/lib/format';
+import { getSupabaseClient } from '@/lib/supabase';
+import { useAdminContext } from '@/features/admin/admin-context';
+import { ComandaPrintModal } from '@/features/admin/components/ComandaPrintModal';
+import { OrderDetailModal } from '@/features/admin/components/OrderDetailModal';
+import {
+  buildOrdersCsv,
+  type AdminOrderRow,
+} from '@/features/admin/lib/analytics';
+
+const PAGE_SIZE = 15;
+
+export function AdminHistoryPage() {
+  const { tenant, canExportPii } = useAdminContext();
+  const supabase = getSupabaseClient();
+
+  const [searchNumber, setSearchNumber] = useState('');
+  const [statusFilter, setStatusFilter] = useState<string>('all');
+  const [paymentFilter, setPaymentFilter] = useState<string>('all');
+  const [page, setPage] = useState(1);
+  const [selectedOrder, setSelectedOrder] = useState<AdminOrderRow | null>(null);
+  const [printOrder, setPrintOrder] = useState<AdminOrderRow | null>(null);
+
+  const { data: orders = [] } = useQuery({
+    queryKey: ['admin-history-orders', tenant?.id],
+    enabled: Boolean(supabase && tenant?.id),
+    queryFn: async () => {
+      if (!supabase || !tenant) return [];
+      const { data } = await supabase
+        .from('orders')
+        .select('*, order_items(*)')
+        .eq('tenant_id', tenant.id)
+        .order('created_at', { ascending: false })
+        .limit(500);
+      return (data ?? []) as unknown as AdminOrderRow[];
+    },
+  });
+
+  const filtered = useMemo(() => {
+    return orders.filter((o) => {
+      if (
+        searchNumber.trim() &&
+        !String(o.order_number).includes(searchNumber.trim())
+      ) {
+        return false;
+      }
+      if (statusFilter !== 'all' && o.status !== statusFilter) return false;
+      if (paymentFilter !== 'all' && o.payment_method !== paymentFilter) {
+        return false;
+      }
+      return true;
+    });
+  }, [orders, searchNumber, statusFilter, paymentFilter]);
+
+  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const paginated = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+
+  const handleExportCsv = () => {
+    const csv = buildOrdersCsv(filtered, canExportPii);
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `pedidos-${tenant?.slug ?? 'loja'}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  return (
+    <div className="space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-2xl font-extrabold tracking-tight">
+          Histórico de Pedidos
+        </h1>
+        {canExportPii ? (
+          <button
+            type="button"
+            onClick={handleExportCsv}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-[#2a2a32] bg-[#16161a] px-3 py-2 text-xs font-semibold hover:border-[#dc2626]"
+          >
+            <Download className="h-3.5 w-3.5" />
+            <span>Exportar CSV</span>
+          </button>
+        ) : null}
+      </div>
+
+      <div className="grid gap-3 sm:grid-cols-3">
+        <div className="relative">
+          <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[#a1a1aa]" />
+          <input
+            type="text"
+            value={searchNumber}
+            onChange={(e) => {
+              setSearchNumber(e.target.value);
+              setPage(1);
+            }}
+            placeholder="Buscar por nº do pedido"
+            className="w-full rounded-lg border border-[#2a2a32] bg-[#16161a] py-2 pr-3 pl-9 text-xs"
+          />
+        </div>
+
+        <select
+          value={statusFilter}
+          onChange={(e) => {
+            setStatusFilter(e.target.value);
+            setPage(1);
+          }}
+          className="rounded-lg border border-[#2a2a32] bg-[#16161a] px-3 py-2 text-xs"
+        >
+          <option value="all">Todos os status</option>
+          {Object.entries(ORDER_STATUS_LABELS).map(([k, label]) => (
+            <option key={k} value={k}>
+              {label}
+            </option>
+          ))}
+        </select>
+
+        <select
+          value={paymentFilter}
+          onChange={(e) => {
+            setPaymentFilter(e.target.value);
+            setPage(1);
+          }}
+          className="rounded-lg border border-[#2a2a32] bg-[#16161a] px-3 py-2 text-xs"
+        >
+          <option value="all">Todas as formas de pagamento</option>
+          {Object.entries(PAYMENT_METHOD_LABELS).map(([k, label]) => (
+            <option key={k} value={k}>
+              {label}
+            </option>
+          ))}
+        </select>
+      </div>
+
+      <div className="overflow-x-auto rounded-xl border border-[#2a2a32] bg-[#16161a]">
+        <table className="w-full text-left text-xs">
+          <thead className="border-b border-[#2a2a32] text-[#a1a1aa]">
+            <tr>
+              <th className="p-3">#</th>
+              <th className="p-3">Data</th>
+              <th className="p-3">Cliente</th>
+              <th className="p-3">Status</th>
+              <th className="p-3">Pagamento</th>
+              <th className="p-3">Total</th>
+              <th className="p-3">Ação</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-[#2a2a32]">
+            {paginated.length === 0 ? (
+              <tr>
+                <td colSpan={7} className="p-6 text-center text-[#a1a1aa]">
+                  Nenhum pedido encontrado.
+                </td>
+              </tr>
+            ) : (
+              paginated.map((o) => (
+                <tr key={o.id}>
+                  <td className="p-3 font-mono font-bold">#{o.order_number}</td>
+                  <td className="p-3">{formatDateTimeBR(o.created_at)}</td>
+                  <td className="p-3">{o.customer_name}</td>
+                  <td className="p-3">{ORDER_STATUS_LABELS[o.status]}</td>
+                  <td className="p-3">
+                    {PAYMENT_METHOD_LABELS[o.payment_method]}
+                  </td>
+                  <td className="p-3 font-semibold tabular-nums">
+                    {formatCurrencyFromCents(o.total_cents)}
+                  </td>
+                  <td className="p-3">
+                    <button
+                      type="button"
+                      onClick={() => setSelectedOrder(o)}
+                      className="rounded border border-[#2a2a32] px-2.5 py-1 font-semibold hover:border-[#dc2626]"
+                    >
+                      Ver
+                    </button>
+                  </td>
+                </tr>
+              ))
+            )}
+          </tbody>
+        </table>
+      </div>
+
+      <div className="flex items-center justify-between text-xs text-[#a1a1aa]">
+        <span>
+          Página {page} de {totalPages} ({filtered.length} pedidos)
+        </span>
+        <div className="flex gap-2">
+          <button
+            type="button"
+            disabled={page <= 1}
+            onClick={() => setPage((p) => p - 1)}
+            className="rounded border border-[#2a2a32] px-3 py-1 disabled:opacity-40"
+          >
+            Anterior
+          </button>
+          <button
+            type="button"
+            disabled={page >= totalPages}
+            onClick={() => setPage((p) => p + 1)}
+            className="rounded border border-[#2a2a32] px-3 py-1 disabled:opacity-40"
+          >
+            Próxima
+          </button>
+        </div>
+      </div>
+
+      <OrderDetailModal
+        order={selectedOrder}
+        onClose={() => setSelectedOrder(null)}
+        onTransition={async () => {}}
+        onPrint={(o) => setPrintOrder(o)}
+      />
+
+      <ComandaPrintModal
+        order={printOrder}
+        tenantName={tenant?.name ?? ''}
+        onClose={() => setPrintOrder(null)}
+      />
+    </div>
+  );
+}

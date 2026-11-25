@@ -1,0 +1,90 @@
+@import "tailwindcss";
+
+:root {
+  --tenant-bg: #121212;
+  --tenant-surface: #1c1c1c;
+  --tenant-surface-elevated: #242424;
+  --tenant-primary: #e52535;
+  --tenant-primary-hover: #c81e2d;
+  --tenant-text: #ffffff;
+  --tenant-cream: #f5efe6;
+  --tenant-text-muted: #a3a3a3;
+  --tenant-border: #2c2c2c;
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+    font-family:
+      "Plus Jakarta Sans",
+      system-ui,
+      -apple-system,
+      BlinkMacSystemFont,
+      "Segoe UI",
+      Roboto,
+      sans-serif;
+    background-color: var(--tenant-bg);
+    color: var(--tenant-text);
+    overflow-x: clip;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background-color: var(--tenant-bg);
+    color: var(--tenant-text);
+    overflow-x: clip;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--tenant-primary);
+    outline-offset: 2px;
+  }
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+@media print {
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .comanda-print-area {
+    display: block !important;
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #ffffff !important;
+    color: #000000 !important;
+    font-family: "Courier New", Courier, monospace !important;
+    font-size: 12px !important;
+    line-height: 1.35 !important;
+  }
+
+  .comanda-print-area.comanda-58mm {
+    max-width: 58mm !important;
+  }
+
+  .comanda-print-area.comanda-80mm {
+    max-width: 80mm !important;
+  }
+}
