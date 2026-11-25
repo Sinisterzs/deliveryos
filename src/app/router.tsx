@@ -11,6 +11,11 @@ import { OrderTrackingPage } from '@/features/storefront/pages/OrderTrackingPage
 import { RequireTenantRole } from '@/features/auth/components/RequireTenantRole';
 import { RequireSuperAdmin } from '@/features/auth/components/RequireSuperAdmin';
 
+const AdminEntryPage = lazy(() =>
+  import('@/features/admin/pages/AdminEntryPage').then((m) => ({
+    default: m.AdminEntryPage,
+  })),
+);
 const AdminShell = lazy(() =>
   import('@/components/layout/AdminShell').then((m) => ({
     default: m.AdminShell,
@@ -154,6 +159,8 @@ export function AppRoutes() {
           <Route path="checkout" element={<StoreCheckoutPage />} />
           <Route path="pedido/:token" element={<OrderTrackingPage />} />
         </Route>
+
+        <Route path="/admin" element={<AdminEntryPage />} />
 
         <Route
           path="/admin/:slug"

@@ -34,6 +34,7 @@ describe('AppRoutes', () => {
     ['/loja/campos-pizza/checkout', /Nenhum item para finalizar/i],
     ['/loja/campos-pizza/pedido/tok_demo_123', /Confirmado/i],
     ['/login', /Acesso Administrativo/i],
+    ['/admin', /Acesso Administrativo/i],
     ['/admin/campos-pizza', /Acesso Administrativo/i],
     ['/superadmin', /Acesso Administrativo/i],
     ['/rota-inexistente', /Página não encontrada/i],

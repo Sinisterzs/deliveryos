@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -7,6 +7,7 @@ import { Lock, ShieldCheck } from 'lucide-react';
 import { APP_NAME } from '@/config/constants';
 import { env } from '@/config/env';
 import { useAuth } from '@/features/auth/auth-context';
+import { resolvePostLoginPath } from '@/features/auth/post-login';
 
 const loginSchema = z.object({
   email: z.email('Informe um e-mail válido'),
@@ -15,17 +16,17 @@ const loginSchema = z.object({
 
 type LoginFormValues = z.infer<typeof loginSchema>;
 
-function getSafeRedirectPath(raw: string | null): string {
-  if (!raw || !raw.startsWith('/') || raw.startsWith('//')) {
-    return '/';
-  }
-  return raw;
-}
-
 export function LoginPage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const { signInWithPassword, isConfigured } = useAuth();
+  const {
+    user,
+    profile,
+    memberships,
+    isLoading,
+    signInWithPassword,
+    isConfigured,
+  } = useAuth();
   const [submitError, setSubmitError] = useState<string | null>(null);
 
   const {
@@ -36,13 +37,29 @@ export function LoginPage() {
     resolver: zodResolver(loginSchema),
   });
 
-  const redirectTo = getSafeRedirectPath(searchParams.get('redirect'));
+  const redirectParam = searchParams.get('redirect');
+
+  useEffect(() => {
+    if (!isLoading && user) {
+      navigate(
+        resolvePostLoginPath({ redirectParam, profile, memberships }),
+        { replace: true },
+      );
+    }
+  }, [isLoading, user, redirectParam, profile, memberships, navigate]);
 
   const onSubmit = async (values: LoginFormValues) => {
     setSubmitError(null);
     try {
-      await signInWithPassword(values.email, values.password);
-      navigate(redirectTo, { replace: true });
+      const details = await signInWithPassword(values.email, values.password);
+      navigate(
+        resolvePostLoginPath({
+          redirectParam,
+          profile: details.profile,
+          memberships: details.memberships,
+        }),
+        { replace: true },
+      );
     } catch (err) {
       setSubmitError(
         err instanceof Error ? err.message : 'Não foi possível entrar.',

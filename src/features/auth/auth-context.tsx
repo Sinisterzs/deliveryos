@@ -20,6 +20,7 @@ export interface UserProfile {
 export interface TenantMembership {
   tenantId: string;
   tenantSlug: string;
+  tenantName?: string;
   role: TenantRole;
 }
 
@@ -39,7 +40,13 @@ interface AuthContextValue {
   refreshMfaState: () => Promise<void>;
   isLoading: boolean;
   isConfigured: boolean;
-  signInWithPassword: (email: string, password: string) => Promise<void>;
+  signInWithPassword: (
+    email: string,
+    password: string,
+  ) => Promise<{
+    profile: UserProfile | null;
+    memberships: TenantMembership[];
+  }>;
   signOut: () => Promise<void>;
   hasTenantAccess: (slug: string, allowedRoles?: TenantRole[]) => boolean;
 }
@@ -54,7 +61,7 @@ const AuthContext = createContext<AuthContextValue>({
   refreshMfaState: async () => {},
   isLoading: false,
   isConfigured: false,
-  signInWithPassword: async () => {},
+  signInWithPassword: async () => ({ profile: null, memberships: [] }),
   signOut: async () => {},
   hasTenantAccess: () => false,
 });
@@ -95,8 +102,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [supabase]);
 
   const loadUserDetails = useCallback(
-    async (userId: string) => {
-      if (!supabase) return;
+    async (
+      userId: string,
+    ): Promise<{
+      profile: UserProfile | null;
+      memberships: TenantMembership[];
+    }> => {
+      if (!supabase) return { profile: null, memberships: [] };
 
       const [profileRes, membershipsRes] = await Promise.all([
         supabase
@@ -106,33 +118,37 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           .maybeSingle(),
         supabase
           .from('tenant_members')
-          .select('tenant_id, role, tenants!inner(slug)')
+          .select('tenant_id, role, tenants!inner(slug, name)')
           .eq('user_id', userId)
           .eq('is_active', true),
       ]);
 
-      if (profileRes.data) {
-        setProfile({
-          id: profileRes.data.id,
-          fullName: profileRes.data.full_name,
-          isSuperadmin: profileRes.data.is_superadmin,
-        });
-      } else {
-        setProfile(null);
-      }
+      const nextProfile: UserProfile | null = profileRes.data
+        ? {
+            id: profileRes.data.id,
+            fullName: profileRes.data.full_name,
+            isSuperadmin: profileRes.data.is_superadmin,
+          }
+        : null;
+      setProfile(nextProfile);
 
       const mappedMemberships: TenantMembership[] = (
         membershipsRes.data ?? []
       ).map((row) => {
-        const tenantData = row.tenants as unknown as { slug: string };
+        const tenantData = row.tenants as unknown as {
+          slug: string;
+          name?: string;
+        };
         return {
           tenantId: row.tenant_id,
           tenantSlug: tenantData.slug,
+          tenantName: tenantData.name,
           role: row.role,
         };
       });
       setMemberships(mappedMemberships);
       await refreshMfaState();
+      return { profile: nextProfile, memberships: mappedMemberships };
     },
     [supabase, refreshMfaState],
   );
@@ -181,20 +197,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (!supabase) {
         throw new Error('Supabase não configurado neste ambiente.');
       }
-      const { error } = await supabase.auth.signInWithPassword({
+      const { data, error } = await supabase.auth.signInWithPassword({
         email,
         password,
       });
-      if (error) {
+      if (error || !data.user) {
         throw new Error('E-mail ou senha inválidos.');
       }
+      setSession(data.session);
+      return loadUserDetails(data.user.id);
     },
-    [supabase],
+    [supabase, loadUserDetails],
   );
 
   const signOut = useCallback(async () => {
     if (!supabase) return;
     await supabase.auth.signOut();
+    setSession(null);
+    setProfile(null);
+    setMemberships([]);
+    setAal(null);
+    setMfaFactors([]);
   }, [supabase]);
 
   const hasTenantAccess = useCallback(

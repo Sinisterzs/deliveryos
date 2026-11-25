@@ -1,4 +1,4 @@
-const CACHE_NAME = 'deliveryos-static-v1';
+const CACHE_NAME = 'deliveryos-static-v2';
 const STATIC_ASSETS = ['/offline.html', '/favicon.svg', '/manifest.webmanifest'];
 
 self.addEventListener('install', (event) => {

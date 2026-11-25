@@ -8,6 +8,7 @@ import {
   type ReactNode,
 } from 'react';
 import { useParams } from 'react-router-dom';
+import { env } from '@/config/env';
 import { useAuth } from '@/features/auth/auth-context';
 import { getSupabaseClient } from '@/lib/supabase';
 import type { Database } from '@/types/database';
@@ -36,7 +37,7 @@ interface AdminContextValue {
 }
 
 const AdminContext = createContext<AdminContextValue>({
-  slug: 'campos-pizza',
+  slug: env.VITE_DEFAULT_TENANT_SLUG,
   tenant: null,
   subscriptionStatus: null,
   role: null,
@@ -55,7 +56,7 @@ const AdminContext = createContext<AdminContextValue>({
 });
 
 export function AdminProvider({ children }: { children: ReactNode }) {
-  const { slug = 'campos-pizza' } = useParams<{ slug: string }>();
+  const { slug = env.VITE_DEFAULT_TENANT_SLUG } = useParams<{ slug: string }>();
   const { profile, memberships } = useAuth();
   const supabase = getSupabaseClient();
 

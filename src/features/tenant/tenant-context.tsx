@@ -1,4 +1,5 @@
 import { createContext, useContext } from 'react';
+import { env } from '@/config/env';
 import type { TenantStorefrontData, TenantTheme } from '@/types/domain';
 
 export const DEFAULT_STOREFRONT_THEME: TenantTheme = {
@@ -20,7 +21,7 @@ export interface TenantContextValue {
 }
 
 export const TenantContext = createContext<TenantContextValue>({
-  slug: 'campos-pizza',
+  slug: env.VITE_DEFAULT_TENANT_SLUG,
   theme: DEFAULT_STOREFRONT_THEME,
   storefront: null,
 });

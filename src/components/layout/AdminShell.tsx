@@ -22,11 +22,12 @@ import {
   WifiOff,
   X,
 } from 'lucide-react';
+import { env } from '@/config/env';
 import { AdminProvider, useAdminContext } from '@/features/admin/admin-context';
 import { useAuth } from '@/features/auth/auth-context';
 
 function AdminShellInner() {
-  const { slug = 'campos-pizza' } = useParams<{ slug: string }>();
+  const { slug = env.VITE_DEFAULT_TENANT_SLUG } = useParams<{ slug: string }>();
   const { user, signOut } = useAuth();
   const { tenant, role, isLoading, error, refetchTenant, isLightTheme, toggleTheme } =
     useAdminContext();
