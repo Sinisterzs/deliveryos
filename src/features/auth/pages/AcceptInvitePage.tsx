@@ -6,9 +6,11 @@ import { useAuth } from '@/features/auth/auth-context';
 import { APP_NAME } from '@/config/constants';
 import { formatDateTimeBR } from '@/lib/format';
 import {
+  buildInviteUrl,
   mapTeamRpcError,
   TEAM_ROLE_LABELS,
 } from '@/features/admin/lib/team-helpers';
+import { mapAuthError, NEW_PASSWORD_MIN_LENGTH } from '@/features/auth/auth-errors';
 import type { TenantRole } from '@/types/domain';
 
 interface InvitePreview {
@@ -35,6 +37,7 @@ export function AcceptInvitePage() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [confirmationSentTo, setConfirmationSentTo] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -92,15 +95,24 @@ export function AcceptInvitePage() {
     setSubmitting(true);
     try {
       if (mode === 'signup') {
-        const { error: signUpErr } = await supabase.auth.signUp({
+        const { data: signUpData, error: signUpErr } = await supabase.auth.signUp({
           email: email.trim(),
           password,
           options: {
             data: { full_name: fullName.trim() },
+            // O link de confirmação precisa voltar para este mesmo convite.
+            emailRedirectTo: buildInviteUrl(window.location.origin, token),
           },
         });
         if (signUpErr) {
-          throw new Error(signUpErr.message);
+          throw new Error(mapAuthError(signUpErr, signUpErr.message));
+        }
+        // Sem sessão: o e-mail ainda precisa ser confirmado antes do aceite.
+        if (!signUpData.session) {
+          setConfirmationSentTo(email.trim());
+          setMode('login');
+          setPassword('');
+          return;
         }
       } else {
         await signInWithPassword(email.trim(), password);
@@ -195,6 +207,18 @@ export function AcceptInvitePage() {
           </div>
         ) : null}
 
+        {confirmationSentTo && !user ? (
+          <div
+            role="status"
+            className="mt-4 rounded-lg border border-emerald-500/40 bg-emerald-500/10 p-3 text-xs text-emerald-100"
+          >
+            Verifique o e-mail <strong>{confirmationSentTo}</strong> e abra o link
+            de confirmação: você voltará a este convite para aceitá-lo. Se a
+            mensagem não chegar, este e-mail pode já ter conta; use "Já tenho
+            conta" ou recupere a senha.
+          </div>
+        ) : null}
+
         {user ? (
           <div className="mt-6 space-y-4">
             <p className="text-sm text-slate-300">
@@ -268,16 +292,27 @@ export function AcceptInvitePage() {
               </label>
 
               <label className="block text-xs font-medium text-slate-300">
-                Senha (mínimo 6 caracteres)
+                {mode === 'signup'
+                  ? `Senha (mínimo ${NEW_PASSWORD_MIN_LENGTH} caracteres)`
+                  : 'Senha'}
                 <input
                   type="password"
                   required
-                  minLength={6}
+                  minLength={mode === 'signup' ? NEW_PASSWORD_MIN_LENGTH : 6}
+                  autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   className="mt-1 w-full rounded-lg border border-slate-700 bg-[#0B1120] px-3 py-2 text-sm text-white"
                 />
               </label>
+
+              {mode === 'login' ? (
+                <div className="text-right text-xs">
+                  <Link to="/recuperar-senha" className="text-slate-400 hover:text-white">
+                    Esqueci minha senha
+                  </Link>
+                </div>
+              ) : null}
 
               <button
                 type="submit"

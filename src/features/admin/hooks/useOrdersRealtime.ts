@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '@/types/database';
 
@@ -35,7 +35,6 @@ export function useOrdersRealtime({
         ? 'offline'
         : 'connecting',
     );
-  const [lastSyncedAt, setLastSyncedAt] = useState<number>(() => Date.now());
   const [reconnectNonce, setReconnectNonce] = useState(0);
 
   const onSyncRef = useRef(onSyncNeeded);
@@ -43,10 +42,6 @@ export function useOrdersRealtime({
 
   const wasDisconnectedRef = useRef(false);
   const retryAttemptRef = useRef(0);
-
-  const markSynced = useCallback(() => {
-    setLastSyncedAt(Date.now());
-  }, []);
 
   useEffect(() => {
     const handleOnline = () => {
@@ -161,8 +156,6 @@ export function useOrdersRealtime({
     isOnline,
     connectionState,
     pollingIntervalMs,
-    lastSyncedAt,
-    markSynced,
     isStale: connectionState === 'offline',
   };
 }

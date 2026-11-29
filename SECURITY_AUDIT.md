@@ -10,7 +10,19 @@
 
 ## 2. Controles Verificados
 - **Isolamento Multi-Tenant:** `FORCE ROW LEVEL SECURITY` em todas as tabelas + `tenant_id` validado server-side.
-- **Funções `SECURITY DEFINER`:** todas possuem `SET search_path = public` e permissões `EXECUTE` restritas (`anon` bloqueado em todas as funções administrativas e do SuperAdmin).
+- **Funções `SECURITY DEFINER`:** definem `search_path`. **Correção (29/11/2026):** em PostgreSQL local com os privilégios padrão do Supabase, `superadmin_confirm_payment`, `superadmin_list_users`, `superadmin_manage_member`, `superadmin_platform_metrics`, `superadmin_record_payment`, `superadmin_set_tenant_status` e `superadmin_update_subscription` continuam executáveis por `anon`, pois só houve `REVOKE ... FROM PUBLIC`. O código delas contém verificação de autorização. Pendente: revogar de `anon` em nova migration e conferir no ambiente real.
 - **Bundle `dist/`:** varredura automatizada confirmou ausência de `service_role` ou segredos administrativos.
 - **MFA AAL2:** exigido no backend (`auth.jwt() ->> 'aal' = 'aal2'`) para onboarding, assinaturas, pagamentos e suspensão.
 - **Auditoria Imutável:** `audit_logs` e `billing_events` protegidos contra `UPDATE`/`DELETE` por trigger.
+
+## 3. Fase 8B.1 (29/11/2026)
+- Tokens de convite persistidos somente como hash SHA-256, inclusive no onboarding (`0019`).
+- `superadmin_onboard_tenant` exige AAL2 e não é executável por `anon` (testado localmente).
+- Recuperação de senha: resposta neutra sobre existência da conta; o formulário só abre em sessão de recuperação; demais sessões são encerradas após a troca. A validação final é do Supabase Auth.
+- `npm audit --omit=dev`: 0 vulnerabilidades. Dependências de desenvolvimento: 7 alertas (2 críticos em `vitest`/`tinypool`).
+
+## 4. Fase 8B.2 (29/11/2026) — validada localmente, não aplicada remotamente
+- `0020`: as 8 funções `superadmin_*` deixam de ser executáveis por `anon`; autorização e MFA inalterados.
+- `0021`: a proteção do último proprietário passa a permitir somente a exclusão em cascata do próprio estabelecimento.
+- `npm audit` completo: 0 vulnerabilidades (`vitest` e `@vitest/coverage-v8` 4.1.12).
+- **Aberto (alta):** `staff` consegue alterar total e status de pedidos direto pela API (`orders_tenant_update`, `0002`). Ver `KNOWN_LIMITATIONS.md`.

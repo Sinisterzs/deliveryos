@@ -11,7 +11,7 @@ Primeiro estabelecimento demonstrativo: **Campos Pizza** (Camboriú/SC).
 - **Frontend:** React 19, Vite 6, TypeScript (strict), Tailwind CSS v4, Lucide React
 - **Roteamento e Estado:** React Router v7, TanStack Query v5, Zustand v5 (carrinho por tenant)
 - **Formulários e Validação:** React Hook Form + Zod
-- **Backend / BaaS:** Supabase (PostgreSQL, Auth, Realtime, Storage, Edge Functions)
+- **Backend / BaaS:** Supabase (PostgreSQL, Auth, Realtime, Storage)
 - **Hospedagem Frontend:** Cloudflare Pages
 - **Testes:** Vitest + Testing Library + Playwright
 
@@ -28,6 +28,9 @@ Primeiro estabelecimento demonstrativo: **Campos Pizza** (Camboriú/SC).
 | `/loja/:slug/pedido/:token` | Acompanhamento do pedido em tempo real por token seguro |
 | `/admin/:slug` | Painel administrativo do estabelecimento (autenticado) |
 | `/superadmin` | Painel exclusivo do proprietário da plataforma |
+| `/login` | Acesso administrativo |
+| `/convite/:token` | Aceite de convite de equipe |
+| `/recuperar-senha`, `/redefinir-senha` | Recuperação de senha |
 
 ---
 
@@ -83,14 +86,20 @@ DeliveryOS/
 | `npm run typecheck` | Verificação estrita TypeScript sem emitir arquivos |
 | `npm run lint` | Análise estática ESLint |
 | `npm run test` | Execução dos testes unitários (Vitest) |
-| `npm run test:e2e` | Execução dos testes E2E (Playwright) |
+| `npm run test:db` | Migrations, RPCs e concorrência em PostgreSQL local descartável |
+| `npm run test:integration` | Integração remota (bloqueada por padrão) |
+| `npm run test:e2e` | E2E locais (Playwright); specs remotas bloqueadas por padrão |
+
+Detalhes em [TESTING.md](./TESTING.md).
 
 ---
 
 ## Documentação
 
 - [ARCHITECTURE.md](./ARCHITECTURE.md) — Arquitetura multi-tenant, white-label, estado e fluxo de dados
-- [IMPLEMENTATION_PLAN.md](./IMPLEMENTATION_PLAN.md) — Plano detalhado das 7 fases e pendências
+- [IMPLEMENTATION_PLAN.md](./IMPLEMENTATION_PLAN.md) — Plano detalhado das fases e pendências
+- [TESTING.md](./TESTING.md) — Gates locais e testes remotos
+- [HANDOFF_FASE_8B1.md](./HANDOFF_FASE_8B1.md) — Estado atual e próximos passos
 - [DATABASE.md](./DATABASE.md) — Modelo relacional (19 tabelas), constraints, índices e RLS
 - [SECURITY.md](./SECURITY.md) — Isolamento multi-tenant, RBAC, anti-fraude de preços e LGPD
 - [DEPLOYMENT.md](./DEPLOYMENT.md) — Deploy em Cloudflare Pages e Supabase
@@ -106,5 +115,7 @@ DeliveryOS/
 | Fase 3 | Banco de dados, migrations, autenticação e segurança multi-tenant | Concluída |
 | Fase 4 | Personalização de pizzas, carrinho e checkout funcional | Concluída |
 | Fase 5 | Painel administrativo e gerenciamento de pedidos em tempo real | Concluída |
-| Fase 6 | Painel superadmin e gerenciamento de estabelecimentos | Pendente |
-| Fase 7 | Testes de segurança, performance, responsividade e publicação | Pendente |
+| Fase 6 | Painel superadmin e gerenciamento de estabelecimentos | Concluída |
+| Fase 7 | Segurança, performance e responsividade | Concluída; publicação em produção pendente |
+| Fase 8A | Catálogo, preços, horários e proteções de pedido | Concluída |
+| Fase 8B / 8B.1 / 8B.2 | Equipe, convites, recuperação de senha, confiabilidade de pedidos e estabilização | Validada localmente; falta aplicar e validar em ambientes remotos |

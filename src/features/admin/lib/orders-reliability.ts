@@ -92,12 +92,29 @@ export function computeClosedPagination(
   return { totalPages, safePage, offset };
 }
 
+/** Depois de uma falha, insiste no intervalo curto mesmo com o realtime ativo. */
+export function ordersRefetchInterval(
+  status: 'pending' | 'error' | 'success',
+  pollingIntervalMs: number | false,
+): number | false {
+  if (pollingIntervalMs === false) return false;
+  return status === 'error' ? 5_000 : pollingIntervalMs;
+}
+
 export function mapOrderMutationError(message: string): {
   isConflict: boolean;
   isUnauthorized: boolean;
   text: string;
 } {
   const upper = message.toUpperCase();
+  if (upper.includes('FAILED TO FETCH') || upper.includes('NETWORKERROR')) {
+    // A resposta se perdeu: a alteração pode ou não ter sido gravada.
+    return {
+      isConflict: true,
+      isUnauthorized: false,
+      text: 'Falha de conexão. Confira o status atual do pedido antes de tentar de novo.',
+    };
+  }
   if (upper.includes('CONCURRENT_MODIFICATION')) {
     return {
       isConflict: true,

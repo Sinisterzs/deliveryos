@@ -32,6 +32,20 @@
 
 ### Fase 7 — Testes de Segurança, Performance, Responsividade e Publicação
 - Testes E2E com Playwright, verificação de segurança cross-tenant, auditoria de acessibilidade/SEO/performance e publicação em Cloudflare Pages + Supabase.
+- Publicação em produção ainda pendente.
+
+### Fase 8A — Catálogo e Horários *(Concluída)*
+- Gestão de catálogo, preços e horários de funcionamento; proteções de pedido (migrations `0016` e `0017`).
+
+### Fase 8B — Equipe e Confiabilidade de Pedidos *(Implementada)*
+- Convites com hash, proteção do último proprietário, contingência de conexão e concorrência otimista (migration `0018`).
+
+### Fase 8B.1 — Correções de Retomada *(Validada localmente)*
+- Onboarding com link de convite (`0019`), aceite de convite, recuperação de senha, erros na Central de Pedidos e testes isolados de banco e concorrência.
+- Pendente: aplicar migrations nos ambientes remotos e validar com Supabase real.
+
+### Fase 8B.2 — Estabilização antes da integração remota *(Validada localmente)*
+- Privilégios de SuperAdmin (`0020`), exclusão de estabelecimento (`0021`), erros no Histórico de Pedidos, integração com tenants descartáveis e dependências atualizadas.
 
 ---
 

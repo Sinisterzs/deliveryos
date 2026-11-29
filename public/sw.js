@@ -34,6 +34,8 @@ self.addEventListener('fetch', (event) => {
     url.pathname.startsWith('/superadmin') ||
     url.pathname.startsWith('/login') ||
     url.pathname.startsWith('/convite') ||
+    url.pathname.startsWith('/recuperar-senha') ||
+    url.pathname.startsWith('/redefinir-senha') ||
     url.pathname.includes('/pedido/') ||
     request.headers.has('authorization')
   ) {

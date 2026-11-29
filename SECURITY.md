@@ -28,7 +28,7 @@
 ## 4. Segredos, Entradas e Anti-Abuso
 - **Segredos:** Nenhuma chave privada (`SUPABASE_SERVICE_ROLE_KEY`, tokens administrativos) pode ser prefixada com `VITE_` ou incluída no bundle do navegador.
 - **Validação de Entradas:** Schemas Zod no frontend e validação equivalente no backend (Edge Functions e constraints SQL).
-- **Rate Limiting:** Aplicado nas operações públicas sensíveis (criação de pedidos, validação de cupons e consulta por `tracking_token`) via Edge Functions + regras de WAF/Rate Limiting no Cloudflare.
+- **Rate Limiting:** implementado hoje apenas na criação de pedidos (`create_order`, por telefone). Para cupons e consulta por `tracking_token`, e para limites por origem, falta configurar WAF/Rate Limiting. Não há Edge Functions no projeto.
 - **Sem `localStorage` como Banco:** Apenas preferências não sensíveis e rascunho de carrinho no cliente.
 
 ---

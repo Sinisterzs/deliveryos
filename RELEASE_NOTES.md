@@ -1,4 +1,35 @@
-# Release Notes — DeliveryOS v1.0.0-mvp
+# Release Notes — DeliveryOS
+
+## Fase 8B.2 (não publicada)
+
+- Funções de SuperAdmin deixam de ser chamáveis sem autenticação (migration `0020`).
+- Estabelecimento com proprietário pode ser excluído com a chave `service_role` (migration `0021`).
+- Onboarding aceita horários de funcionamento enviados no cadastro (correção na `0019`).
+- Histórico de Pedidos mostra falha de carga e de atualização, com nova tentativa, e bloqueia o CSV sem dados.
+- Testes de integração usam estabelecimentos e usuários descartáveis.
+- `vitest` 4.1.12.
+
+## Fase 8B.1 (não publicada)
+
+- Onboarding do SuperAdmin volta a gerar o link de convite do proprietário (migration `0019`).
+- Cadastro por convite passa a aguardar a confirmação de e-mail e retorna ao próprio convite.
+- Painel carrega o novo vínculo logo após o aceite, sem exigir recarregar a página.
+- Recuperação de senha em `/recuperar-senha` e `/redefinir-senha`, com MFA quando exigido.
+- Central de Pedidos mostra falha de carga e de atualização, com nova tentativa, em vez de "Nenhum pedido".
+- Senhas novas exigem 8 caracteres.
+- Testes locais de banco e concorrência (`npm run test:db`); testes remotos bloqueados por padrão.
+
+## Fase 8B (não publicada)
+
+- Gestão de equipe e convites (token armazenado como hash), proteção do último proprietário.
+- Central de Pedidos com contingência de conexão, concorrência otimista e histórico paginado.
+- Migration `0018`.
+
+## Fase 8A
+
+- Gestão de catálogo, preços, horários de funcionamento e proteções de pedido (migrations `0016` e `0017`).
+
+## v1.0.0-mvp
 
 - **Fase 1:** Arquitetura multi-tenant, TypeScript strict, Vite, Tailwind CSS e documentação base.
 - **Fase 2 + Refinamento:** Vitrine pública dark-studio, personalizador visual de pizza multi-sabor, carrinho e checkout.

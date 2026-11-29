@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
+  AlertTriangle,
   Bell,
   LayoutGrid,
   List,
@@ -13,7 +14,7 @@ import {
   X,
 } from 'lucide-react';
 import { ORDER_STATUS_LABELS } from '@/config/constants';
-import { formatCurrencyFromCents } from '@/lib/format';
+import { formatCurrencyFromCents, formatDateTimeBR } from '@/lib/format';
 import { getSupabaseClient } from '@/lib/supabase';
 import { useAdminContext } from '@/features/admin/admin-context';
 import { useAuth } from '@/features/auth/auth-context';
@@ -32,6 +33,7 @@ import {
   dedupeAndSortActiveOrders,
   dedupeAndSortClosedOrders,
   mapOrderMutationError,
+  ordersRefetchInterval,
   type ClosedPeriodFilter,
 } from '@/features/admin/lib/orders-reliability';
 import {
@@ -56,6 +58,9 @@ const KANBAN_COLUMNS: Array<{ status: OrderStatus; title: string }> = [
 
 const ACTIVE_BATCH_SIZE = 200;
 const CLOSED_PAGE_SIZE = 15;
+// Referências estáveis para não disparar efeitos a cada renderização.
+const NO_ORDERS: AdminOrderRow[] = [];
+const EMPTY_CLOSED_RESULT = { rows: NO_ORDERS, totalCount: 0 };
 
 export function AdminOrdersPage() {
   const { tenant } = useAdminContext();
@@ -140,25 +145,18 @@ export function AdminOrdersPage() {
     [invalidateOrders],
   );
 
-  const {
-    connectionState,
-    pollingIntervalMs,
-    markSynced,
-    isStale,
-  } = useOrdersRealtime({
+  const { connectionState, pollingIntervalMs, isStale } = useOrdersRealtime({
     supabase,
     tenantId: tenant?.id,
     onSyncNeeded: handleSyncNeeded,
   });
 
   // Consulta 1: TODOS os pedidos ativos com paginação por cursor determinístico (created_at, id)
-  const {
-    data: activeOrders = [],
-    isLoading: isLoadingActive,
-  } = useQuery({
+  const activeQuery = useQuery<AdminOrderRow[]>({
     queryKey: ['admin-orders-active', tenant?.id],
     enabled: Boolean(supabase && tenant?.id),
-    refetchInterval: pollingIntervalMs,
+    refetchInterval: (query) =>
+      ordersRefetchInterval(query.state.status, pollingIntervalMs),
     refetchOnReconnect: true,
     queryFn: async ({ signal }) => {
       if (!supabase || !tenant) return [];
@@ -192,16 +190,20 @@ export function AdminOrdersPage() {
         cursor = { created_at: last.created_at, id: last.id };
       }
 
-      markSynced();
       return dedupeAndSortActiveOrders(collected);
     },
   });
+  /** `undefined` = ainda não sabemos quais pedidos existem (nunca "nenhum pedido"). */
+  const loadedActiveOrders = activeQuery.data;
+  const activeOrders = loadedActiveOrders ?? NO_ORDERS;
+  // errorUpdatedAt persiste durante as novas tentativas, evitando piscar o aviso.
+  const activeLoadFailed =
+    loadedActiveOrders === undefined && activeQuery.errorUpdatedAt > 0;
+  const activeSyncFailed =
+    loadedActiveOrders !== undefined && activeQuery.isError;
 
   // Consulta 2: Histórico paginado de pedidos finalizados e cancelados
-  const {
-    data: closedResult = { rows: [] as AdminOrderRow[], totalCount: 0 },
-    isLoading: isLoadingClosed,
-  } = useQuery({
+  const closedQuery = useQuery<typeof EMPTY_CLOSED_RESULT>({
     queryKey: [
       'admin-orders-closed',
       tenant?.id,
@@ -210,11 +212,12 @@ export function AdminOrdersPage() {
       closedPeriodFilter,
     ],
     enabled: Boolean(supabase && tenant?.id),
-    refetchInterval: pollingIntervalMs,
+    refetchInterval: (query) =>
+      ordersRefetchInterval(query.state.status, pollingIntervalMs),
     refetchOnReconnect: true,
     queryFn: async ({ signal }) => {
       if (!supabase || !tenant) {
-        return { rows: [] as AdminOrderRow[], totalCount: 0 };
+        return EMPTY_CLOSED_RESULT;
       }
 
       const statuses =
@@ -250,6 +253,9 @@ export function AdminOrdersPage() {
     },
   });
 
+  const closedResult = closedQuery.data ?? EMPTY_CLOSED_RESULT;
+  const closedLoadFailed =
+    closedQuery.data === undefined && closedQuery.errorUpdatedAt > 0;
   const closedOrders = closedResult.rows;
   const closedPagination = computeClosedPagination(
     closedResult.totalCount,
@@ -266,15 +272,16 @@ export function AdminOrdersPage() {
 
   // Detecção deduplicada de novos pedidos e coalescing pós-reconexão
   useEffect(() => {
-    if (isLoadingActive) return;
+    // Sem dados carregados não há referência para decidir o que é pedido novo.
+    if (loadedActiveOrders === undefined) return;
 
     if (baselineSeenIdsRef.current === null) {
-      baselineSeenIdsRef.current = new Set(activeOrders.map((o) => o.id));
+      baselineSeenIdsRef.current = new Set(loadedActiveOrders.map((o) => o.id));
       return;
     }
 
     const { newOrders, coalescedCount } = detectNewUnalertedOrders(
-      activeOrders,
+      loadedActiveOrders,
       baselineSeenIdsRef.current,
       isReconnectSyncRef.current,
     );
@@ -306,7 +313,7 @@ export function AdminOrdersPage() {
         setSoundBlocked(res.blocked);
       });
     }
-  }, [activeOrders, isLoadingActive, soundEnabled]);
+  }, [loadedActiveOrders, soundEnabled]);
 
   const handleToggleSound = async () => {
     if (soundEnabled) {
@@ -477,8 +484,16 @@ export function AdminOrdersPage() {
     return mins > limit;
   };
 
-  const connectionBadge =
-    connectionState === 'realtime'
+  const hasSyncError =
+    connectionState !== 'offline' && (activeLoadFailed || activeSyncFailed);
+
+  const connectionBadge = hasSyncError
+    ? {
+        label: 'Falha na sincronização',
+        className: 'border-rose-500/40 bg-rose-500/10 text-rose-200',
+        icon: <AlertTriangle className="h-3.5 w-3.5" />,
+      }
+    : connectionState === 'realtime'
       ? {
           label: 'Tempo real ativo',
           className: 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300',
@@ -678,7 +693,54 @@ export function AdminOrdersPage() {
         </select>
       </div>
 
-      {isLoadingActive ? (
+      {activeSyncFailed || closedQuery.isRefetchError ? (
+        <div
+          role="alert"
+          className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-rose-500/40 bg-rose-500/10 px-4 py-2.5 text-xs text-rose-100"
+        >
+          <span>
+            Não foi possível atualizar os pedidos. A lista pode estar
+            desatualizada desde{' '}
+            {formatDateTimeBR(
+              new Date(
+                activeSyncFailed
+                  ? activeQuery.dataUpdatedAt
+                  : closedQuery.dataUpdatedAt,
+              ).toISOString(),
+            )}
+            .
+          </span>
+          <button
+            type="button"
+            onClick={() => void invalidateOrders()}
+            className="rounded bg-rose-600 px-2.5 py-1 font-semibold text-white hover:bg-rose-500"
+          >
+            Tentar novamente
+          </button>
+        </div>
+      ) : null}
+
+      {activeLoadFailed ? (
+        <div
+          role="alert"
+          className="flex h-64 flex-col items-center justify-center gap-3 rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 text-center"
+        >
+          <AlertTriangle className="h-6 w-6 text-rose-300" />
+          <p className="text-sm font-semibold text-rose-100">
+            Não foi possível carregar os pedidos.
+          </p>
+          <p className="text-xs text-rose-200">
+            Pode haver pedidos aguardando. Nova tentativa automática em instantes.
+          </p>
+          <button
+            type="button"
+            onClick={() => void invalidateOrders()}
+            className="rounded-lg bg-[#dc2626] px-4 py-2 text-xs font-semibold text-white hover:bg-[#b91c1c]"
+          >
+            Tentar novamente
+          </button>
+        </div>
+      ) : loadedActiveOrders === undefined ? (
         <div className="h-64 animate-pulse rounded-xl border border-[#2a2a32] bg-[#16161a]" />
       ) : viewMode === 'kanban' ? (
         <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
@@ -701,7 +763,9 @@ export function AdminOrdersPage() {
                     {isClosedCol ? 'Finalizados / Cancelados' : col.title}
                   </h2>
                   <span className="rounded bg-[#202026] px-2 py-0.5 text-xs font-bold tabular-nums">
-                    {badgeCount}
+                    {isClosedCol && closedQuery.data === undefined
+                      ? '—'
+                      : badgeCount}
                   </span>
                 </div>
 
@@ -742,7 +806,11 @@ export function AdminOrdersPage() {
                 ) : null}
 
                 <div className="mt-3 max-h-[65vh] space-y-2.5 overflow-y-auto pr-1">
-                  {isClosedCol && isLoadingClosed ? (
+                  {isClosedCol && closedLoadFailed ? (
+                    <p role="alert" className="py-6 text-center text-xs text-rose-300">
+                      Falha ao carregar finalizados.
+                    </p>
+                  ) : isClosedCol && closedQuery.data === undefined ? (
                     <div className="h-24 animate-pulse rounded-lg bg-[#0c0c0e]" />
                   ) : colOrders.length === 0 ? (
                     <p className="py-6 text-center text-xs text-[#a1a1aa]">

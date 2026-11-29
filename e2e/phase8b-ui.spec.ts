@@ -2,8 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { expect, test } from '@playwright/test';
 
-const SCREENSHOT_DIR =
-  'C:\\Users\\kelma\\.gemini\\antigravity\\brain\\20829b04-33f1-4142-8f67-1fac5b7bc943\\screenshots';
+const SCREENSHOT_DIR = 'screenshots/phase8b';
 
 function loadDemoEnv(): Record<string, string> {
   const fullPath = path.resolve(process.cwd(), '.env.demo.local');
@@ -45,7 +44,7 @@ test.describe('Phase 8B — E2E Administrativo, Equipe, Pedidos e Responsividade
       page.getByText(/Convite inválido ou expirado/i),
     ).toBeVisible();
     await page.screenshot({
-      path: `${SCREENSHOT_DIR}\\phase8b-invite-tablet.png`,
+      path: `${SCREENSHOT_DIR}/phase8b-invite-tablet.png`,
       fullPage: false,
     });
 
@@ -84,7 +83,7 @@ test.describe('Phase 8B — E2E Administrativo, Equipe, Pedidos e Responsividade
     await expect(linkInput).toHaveValue(/\/convite\//);
 
     await page.screenshot({
-      path: `${SCREENSHOT_DIR}\\phase8b-team-desktop.png`,
+      path: `${SCREENSHOT_DIR}/phase8b-team-desktop.png`,
       fullPage: false,
     });
 
@@ -97,7 +96,7 @@ test.describe('Phase 8B — E2E Administrativo, Equipe, Pedidos e Responsividade
     // Mobile Equipe
     await page.setViewportSize({ width: 390, height: 844 });
     await page.screenshot({
-      path: `${SCREENSHOT_DIR}\\phase8b-team-mobile.png`,
+      path: `${SCREENSHOT_DIR}/phase8b-team-mobile.png`,
       fullPage: false,
     });
 
@@ -116,7 +115,7 @@ test.describe('Phase 8B — E2E Administrativo, Equipe, Pedidos e Responsividade
     await expect(page.getByRole('button', { name: 'Som ativo' })).toBeVisible();
 
     await page.screenshot({
-      path: `${SCREENSHOT_DIR}\\phase8b-orders-desktop.png`,
+      path: `${SCREENSHOT_DIR}/phase8b-orders-desktop.png`,
       fullPage: false,
     });
 

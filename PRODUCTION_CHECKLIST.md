@@ -1,13 +1,20 @@
 # Checklist de Produção — DeliveryOS
 
 ## 1. Pré-requisitos Técnicos
-- [x] Migrations `0001` a `0014` aplicadas e sincronizadas no Supabase.
-- [x] `FORCE ROW LEVEL SECURITY` ativo em todas as tabelas.
-- [x] `SUPABASE_SERVICE_ROLE_KEY` ausente do frontend e do bundle `dist/`.
+- [x] Migrations `0001` a `0021` versionadas e validadas em PostgreSQL local.
+- [ ] Projeto Supabase de produção criado e migrations aplicadas (ver `DEPLOYMENT.md`, sem a `0007`).
+- [ ] `0018` a `0021` aplicadas no desenvolvimento; `0019` a `0021` aplicadas na demonstração.
+- [ ] Restringir a alteração direta de pedidos por membros (ver `KNOWN_LIMITATIONS.md`).
+- [ ] Testes remotos (integração e E2E) aprovados após as migrations.
+- [x] `FORCE ROW LEVEL SECURITY` ativo nas tabelas.
+- [x] `SUPABASE_SERVICE_ROLE_KEY` ausente do frontend e do bundle.
 - [x] MFA (TOTP AAL2) obrigatório no backend para operações privilegiadas do SuperAdmin.
-- [x] Cabeçalhos HTTP de segurança (`public/_headers`) e redirecionamento SPA (`public/_redirects`) configurados.
-- [ ] Configurar URLs autorizadas (Site URL e Redirect URLs) no Supabase Auth para o domínio final.
-- [ ] Configurar variáveis públicas (`VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`) no Cloudflare Pages.
+- [x] Cabeçalhos HTTP (`public/_headers`) e redirecionamento SPA (`public/_redirects`) configurados no repositório.
+- [ ] Site URL e Redirect URLs (`/convite/**`, `/redefinir-senha`) no Supabase Auth.
+- [ ] SMTP próprio configurado; convite e recuperação de senha testados com e-mail real.
+- [ ] Variáveis públicas no Cloudflare Pages e domínio definitivo.
+- [ ] Backup automático e restauração testada.
+- [ ] Monitoramento de erros.
 
 ## 2. Checklist Comercial — Campos Pizza (`campos-pizza`)
 > **Status atual:** `accepting_orders = false` (somente demonstração). Não habilitar pedidos reais sem confirmação formal do proprietário.

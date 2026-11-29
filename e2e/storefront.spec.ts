@@ -1,7 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-const SCREENSHOT_DIR =
-  'C:/Users/kelma/.gemini/antigravity/brain/20829b04-33f1-4142-8f67-1fac5b7bc943/screenshots';
+const SCREENSHOT_DIR = 'screenshots/storefront';
 
 test.describe('DeliveryOS — Campos Pizza Storefront (Fase 2 Refinada)', () => {
   test('fluxo completo desktop (1440x900) com pizza dividida e screenshots', async ({

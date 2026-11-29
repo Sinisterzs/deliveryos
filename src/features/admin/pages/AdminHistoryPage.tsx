@@ -32,59 +32,64 @@ export function AdminHistoryPage() {
   const [selectedOrder, setSelectedOrder] = useState<AdminOrderRow | null>(null);
   const [printOrder, setPrintOrder] = useState<AdminOrderRow | null>(null);
 
-  const { data: historyResult = { rows: [] as AdminOrderRow[], totalCount: 0 } } =
-    useQuery({
-      queryKey: [
-        'admin-history-orders',
-        tenant?.id,
-        page,
-        searchNumber,
-        statusFilter,
-        paymentFilter,
-        periodFilter,
-      ],
-      enabled: Boolean(supabase && tenant?.id),
-      queryFn: async () => {
-        if (!supabase || !tenant) {
-          return { rows: [] as AdminOrderRow[], totalCount: 0 };
-        }
-        const offset = (page - 1) * PAGE_SIZE;
-        let query = supabase
-          .from('orders')
-          .select('*, order_items(*)', { count: 'exact' })
-          .eq('tenant_id', tenant.id)
-          .order('created_at', { ascending: false })
-          .range(offset, offset + PAGE_SIZE - 1);
+  const historyQuery = useQuery<{ rows: AdminOrderRow[]; totalCount: number }>({
+    queryKey: [
+      'admin-history-orders',
+      tenant?.id,
+      page,
+      searchNumber,
+      statusFilter,
+      paymentFilter,
+      periodFilter,
+    ],
+    enabled: Boolean(supabase && tenant?.id),
+    queryFn: async () => {
+      if (!supabase || !tenant) {
+        return { rows: [], totalCount: 0 };
+      }
+      const offset = (page - 1) * PAGE_SIZE;
+      let query = supabase
+        .from('orders')
+        .select('*, order_items(*)', { count: 'exact' })
+        .eq('tenant_id', tenant.id)
+        .order('created_at', { ascending: false })
+        .range(offset, offset + PAGE_SIZE - 1);
 
-        const num = Number(searchNumber.trim());
-        if (searchNumber.trim() && Number.isInteger(num) && num > 0) {
-          query = query.eq('order_number', num);
-        }
-        if (statusFilter !== 'all') {
-          query = query.eq('status', statusFilter as OrderStatus);
-        }
-        if (paymentFilter !== 'all') {
-          query = query.eq('payment_method', paymentFilter as PaymentMethod);
-        }
-        const startIso = computePeriodStartIso(periodFilter);
-        if (startIso) {
-          query = query.gte('created_at', startIso);
-        }
+      const num = Number(searchNumber.trim());
+      if (searchNumber.trim() && Number.isInteger(num) && num > 0) {
+        query = query.eq('order_number', num);
+      }
+      if (statusFilter !== 'all') {
+        query = query.eq('status', statusFilter as OrderStatus);
+      }
+      if (paymentFilter !== 'all') {
+        query = query.eq('payment_method', paymentFilter as PaymentMethod);
+      }
+      const startIso = computePeriodStartIso(periodFilter);
+      if (startIso) {
+        query = query.gte('created_at', startIso);
+      }
 
-        const { data, count } = await query;
-        return {
-          rows: (data ?? []) as unknown as AdminOrderRow[],
-          totalCount: count ?? 0,
-        };
-      },
-    });
+      const { data, count, error } = await query;
+      if (error) throw error;
+      return {
+        rows: (data ?? []) as unknown as AdminOrderRow[],
+        totalCount: count ?? 0,
+      };
+    },
+  });
 
-  const paginated = historyResult.rows;
+  /** `undefined` = ainda não sabemos o que existe (nunca "nenhum pedido"). */
+  const history = historyQuery.data;
+  // errorUpdatedAt persiste durante as novas tentativas, evitando piscar o aviso.
+  const loadFailed = history === undefined && historyQuery.errorUpdatedAt > 0;
+  const paginated = history?.rows ?? [];
   const { totalPages } = computeClosedPagination(
-    historyResult.totalCount,
+    history?.totalCount ?? 0,
     page,
     PAGE_SIZE,
   );
+  const retry = () => void historyQuery.refetch();
 
   const handleExportCsv = () => {
     const csv = buildOrdersCsv(paginated, canExportPii);
@@ -107,7 +112,8 @@ export function AdminHistoryPage() {
           <button
             type="button"
             onClick={handleExportCsv}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-[#2a2a32] bg-[#16161a] px-3 py-2 text-xs font-semibold hover:border-[#dc2626]"
+            disabled={history === undefined}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-[#2a2a32] bg-[#16161a] px-3 py-2 text-xs font-semibold hover:border-[#dc2626] disabled:opacity-40"
           >
             <Download className="h-3.5 w-3.5" />
             <span>Exportar CSV</span>
@@ -177,6 +183,26 @@ export function AdminHistoryPage() {
         </select>
       </div>
 
+      {historyQuery.isError && history !== undefined ? (
+        <div
+          role="alert"
+          className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-rose-500/40 bg-rose-500/10 px-4 py-2.5 text-xs text-rose-100"
+        >
+          <span>
+            Não foi possível atualizar o histórico. A lista pode estar
+            desatualizada desde{' '}
+            {formatDateTimeBR(new Date(historyQuery.dataUpdatedAt).toISOString())}.
+          </span>
+          <button
+            type="button"
+            onClick={retry}
+            className="rounded bg-rose-600 px-2.5 py-1 font-semibold text-white hover:bg-rose-500"
+          >
+            Tentar novamente
+          </button>
+        </div>
+      ) : null}
+
       <div className="overflow-x-auto rounded-xl border border-[#2a2a32] bg-[#16161a]">
         <table className="w-full text-left text-xs">
           <thead className="border-b border-[#2a2a32] text-[#a1a1aa]">
@@ -191,10 +217,29 @@ export function AdminHistoryPage() {
             </tr>
           </thead>
           <tbody className="divide-y divide-[#2a2a32]">
-            {paginated.length === 0 ? (
+            {loadFailed ? (
+              <tr>
+                <td colSpan={7} className="p-6 text-center">
+                  <div role="alert" className="space-y-3">
+                    <p className="text-sm font-semibold text-rose-100">
+                      Não foi possível carregar o histórico.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={retry}
+                      className="rounded-lg bg-[#dc2626] px-4 py-2 text-xs font-semibold text-white hover:bg-[#b91c1c]"
+                    >
+                      Tentar novamente
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            ) : paginated.length === 0 ? (
               <tr>
                 <td colSpan={7} className="p-6 text-center text-[#a1a1aa]">
-                  Nenhum pedido encontrado.
+                  {history === undefined
+                    ? 'Carregando pedidos...'
+                    : 'Nenhum pedido encontrado.'}
                 </td>
               </tr>
             ) : (
@@ -228,7 +273,9 @@ export function AdminHistoryPage() {
 
       <div className="flex items-center justify-between text-xs text-[#a1a1aa]">
         <span>
-          Página {page} de {totalPages} ({historyResult.totalCount} pedidos)
+          {history === undefined
+            ? `Página ${page}`
+            : `Página ${page} de ${totalPages} (${history.totalCount} pedidos)`}
         </span>
         <div className="flex gap-2">
           <button
