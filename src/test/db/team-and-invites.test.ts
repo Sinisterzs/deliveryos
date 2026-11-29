@@ -111,7 +111,7 @@ describe('Onboarding, convites e equipe', () => {
     await expect(db.as(staff, invite('staff', 'x@exemplo.local'))).rejects.toThrow('UNAUTHORIZED');
     await expect(
       db.as({ ...superadmin, aal: 'aal1' }, invite('staff', 'y@exemplo.local')),
-    ).rejects.toThrow('MFA_AAL2_REQUIRED');
+    ).rejects.toThrow('UNAUTHORIZED');
     await expect(
       db.as(owner, rpc('admin_list_team_members', { p_tenant_id: tenantB.tenant_id })),
     ).rejects.toThrow('UNAUTHORIZED');

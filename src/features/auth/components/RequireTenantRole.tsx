@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Link, Navigate, useLocation, useParams } from 'react-router-dom';
 import { useAuth } from '@/features/auth/auth-context';
+import { RequireSuperAdmin } from '@/features/auth/components/RequireSuperAdmin';
 import type { TenantRole } from '@/types/domain';
 
 interface RequireTenantRoleProps {
@@ -14,7 +15,7 @@ export function RequireTenantRole({
 }: RequireTenantRoleProps) {
   const { slug = '' } = useParams<{ slug: string }>();
   const location = useLocation();
-  const { user, isLoading, hasTenantAccess } = useAuth();
+  const { user, profile, isLoading, hasTenantAccess } = useAuth();
 
   if (isLoading) {
     return (
@@ -33,6 +34,11 @@ export function RequireTenantRole({
   }
 
   if (!hasTenantAccess(slug, allowedRoles)) {
+    // SuperAdmin ainda sem MFA: eleva a sessão antes de abrir o estabelecimento.
+    if (profile?.isSuperadmin) {
+      return <RequireSuperAdmin>{children}</RequireSuperAdmin>;
+    }
+
     return (
       <main className="flex min-h-screen items-center justify-center bg-[#0c0c0e] px-4">
         <section className="mx-auto max-w-md rounded-xl border border-[#2C2C2C] bg-[#1C1C1C] p-6 text-center">

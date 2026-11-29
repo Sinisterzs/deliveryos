@@ -56,6 +56,8 @@ CREATE TABLE storage.objects (
   owner uuid
 );
 ALTER TABLE storage.objects ENABLE ROW LEVEL SECURITY;
+-- No Supabase os papéis têm o privilégio na tabela; quem restringe é a RLS.
+GRANT ALL ON storage.objects TO anon, authenticated, service_role;
 
 CREATE FUNCTION storage.foldername(name text) RETURNS text[] LANGUAGE sql IMMUTABLE AS $$
   SELECT (string_to_array(name, '/'))[1:array_length(string_to_array(name, '/'), 1) - 1]

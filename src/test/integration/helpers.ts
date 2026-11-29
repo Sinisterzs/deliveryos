@@ -65,7 +65,7 @@ function check(error: { message: string } | null, step: string): void {
 /**
  * Cada suíte cria os próprios estabelecimentos e usuários e apaga tudo no fim.
  * Usado pela integração e pelos E2E remotos.
- * Requer as migrations até a 0022 no projeto de destino.
+ * Requer as migrations até a 0023 no projeto de destino.
  */
 export function createIntegrationContext(target: keyof typeof TARGETS = 'dev') {
   const config = TARGETS[target];

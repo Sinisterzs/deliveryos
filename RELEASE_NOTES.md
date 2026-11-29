@@ -1,5 +1,11 @@
 # Release Notes — DeliveryOS
 
+## Fase 8B.4 (não publicada)
+
+- SuperAdmin precisa de MFA para ler ou alterar dados da plataforma; sem ele, é levado à tela de verificação (migration `0023`).
+- Mudança de status e confirmação de pagamento exigem a versão do pedido. Frontends anteriores deixam de confirmar pagamento.
+- Pedidos de retirada não saem para entrega e pedidos de entrega não ficam prontos para retirada.
+
 ## Fase 8B.3 (não publicada)
 
 - Pedidos, histórico e auditoria deixam de aceitar escrita direta pela API; alterações somente pelas funções do banco (migration `0022`).

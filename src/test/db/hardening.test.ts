@@ -62,9 +62,10 @@ describe('0020: privilégios das RPCs de SuperAdmin', () => {
     for (const call of privileged) {
       await expect(db.as(aal1, call)).rejects.toThrow('MFA_AAL2_REQUIRED');
     }
-    // As consultas continuam liberadas em AAL1, como antes da 0020.
+    // Desde a 0023 as consultas também exigem MFA.
     for (const call of readOnly) {
-      await expect(db.as(aal1, call)).resolves.toBeTruthy();
+      await expect(db.as(aal1, call)).rejects.toThrow('SUPERADMIN_REQUIRED');
+      await expect(db.as(superadmin, call)).resolves.toBeTruthy();
     }
 
     const [setStatus, updateSub, recordPayment, , manageMember] = privileged;

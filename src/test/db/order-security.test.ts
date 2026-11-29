@@ -298,9 +298,9 @@ describe('Operações legítimas continuam pelas RPCs', () => {
         await expect(db.as(outsiders[role], call)).rejects.toThrow('UNAUTHORIZED');
       }
     }
-    await expect(db.as(superadminAal1, calls[0]!)).rejects.toThrow('UNAUTHORIZED');
-    await expect(db.as(superadminAal1, calls[1]!)).rejects.toThrow('UNAUTHORIZED');
-    await expect(db.as(superadminAal1, calls[2]!)).rejects.toThrow('MFA_AAL2_REQUIRED');
+    for (const call of calls) {
+      await expect(db.as(superadminAal1, call)).rejects.toThrow('UNAUTHORIZED');
+    }
 
     expect(await snapshot()).toEqual(before);
   });

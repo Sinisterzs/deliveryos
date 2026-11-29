@@ -703,7 +703,7 @@ export interface Database {
         Args: {
           p_order_id: string;
           p_to_status: OrderStatusDb;
-          p_expected_version?: number;
+          p_expected_version: number;
           p_note?: string;
           p_estimated_minutes?: number;
         };
@@ -712,7 +712,7 @@ export interface Database {
       confirm_order_payment: {
         Args: {
           p_order_id: string;
-          p_expected_version?: number;
+          p_expected_version: number;
         };
         Returns: Json;
       };

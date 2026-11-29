@@ -11,7 +11,7 @@
 
 | Papel | Escopo | Permissões |
 | --- | --- | --- |
-| `superadmin` | Plataforma | Gerenciar todos os tenants, assinaturas, planos, administradores e logs globais |
+| `superadmin` | Plataforma | Gerenciar todos os tenants, assinaturas, planos, administradores e logs globais, somente em sessão com MFA (AAL2) |
 | `owner` | Tenant | Controle total do estabelecimento, equipe, catálogo, pedidos e identidade visual |
 | `manager` | Tenant | Gerenciar pedidos, cardápio, promoções, zonas e horários |
 | `staff` | Tenant | Visualizar e atualizar status de pedidos |

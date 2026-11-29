@@ -165,6 +165,7 @@ describe('Phase 8B — Integração Real (Equipe, Convites, Último Owner, RLS e
       p_email: 'aal1-test@exemplo.local',
       p_role: 'staff',
     });
-    expect(error?.message).toContain('MFA_AAL2_REQUIRED');
+    // Sem MFA o privilégio não existe: vale como usuário sem vínculo (0023).
+    expect(error?.message).toContain('UNAUTHORIZED');
   });
 });

@@ -157,6 +157,7 @@ describe.skipIf(process.env.RUN_DEMO_INTEGRATION !== 'true')(
 
       const { error: payError } = await ownerClient.rpc('confirm_order_payment', {
         p_order_id: result.order_id,
+        p_expected_version: 2,
       });
       expect(payError).toBeNull();
     });

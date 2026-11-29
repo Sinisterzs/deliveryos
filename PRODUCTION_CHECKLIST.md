@@ -1,10 +1,11 @@
 # Checklist de Produção — DeliveryOS
 
 ## 1. Pré-requisitos Técnicos
-- [x] Migrations `0001` a `0022` versionadas e validadas em PostgreSQL local.
+- [x] Migrations `0001` a `0023` versionadas e validadas em PostgreSQL local.
 - [ ] Projeto Supabase de produção criado e migrations aplicadas (ver `DEPLOYMENT.md`, sem a `0007`).
-- [ ] `0018` a `0022` aplicadas no desenvolvimento; `0019` a `0022` aplicadas na demonstração.
-- [ ] Exigir MFA do SuperAdmin na escrita direta de catálogo, cupons, taxas e estabelecimentos (ver `KNOWN_LIMITATIONS.md`).
+- [ ] `0018` a `0023` aplicadas no desenvolvimento; `0019` a `0023` aplicadas na demonstração.
+- [ ] Frontend atual publicado na mesma janela da `0023` (a `main` é incompatível).
+- [ ] Todos os SuperAdmins com MFA cadastrado.
 - [ ] Testes remotos (integração e E2E) aprovados após as migrations.
 - [x] `FORCE ROW LEVEL SECURITY` ativo nas tabelas.
 - [x] `SUPABASE_SERVICE_ROLE_KEY` ausente do frontend e do bundle.

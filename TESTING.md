@@ -37,7 +37,7 @@ Remove-Item Env:ALLOW_REMOTE_INTEGRATION
 
 ### Integração (`src/test/integration/`)
 
-- Pré-requisito: migrations até a `0022` no projeto de destino. Sem a `0021`, a limpeza falha e deixa resíduos; sem a `0022`, o teste de escrita direta em pedidos falha.
+- Pré-requisito: migrations até a `0023` no projeto de destino. Sem a `0021`, a limpeza falha e deixa resíduos; sem a `0022` e a `0023`, os testes de escrita direta e de MFA falham.
 - Roda no desenvolvimento (`.env.local` e `.env.test.local`). A URL precisa ser a do projeto esperado.
 - Cada suíte cria os próprios estabelecimentos (slug `it-...`), usuários e SuperAdmin, e apaga ao final. Os tenants existentes não são usados.
 - `demo-env.test.ts` só roda com `RUN_DEMO_INTEGRATION=true`, contra a demonstração (`.env.demo.local`). Lê a base existente e grava apenas em tenants descartáveis.

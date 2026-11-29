@@ -4,6 +4,8 @@ import { ShieldAlert, ShieldCheck } from 'lucide-react';
 import { getSupabaseClient } from '@/lib/supabase';
 import { useAuth } from '@/features/auth/auth-context';
 
+const MFA_SETUP_PATH = '/superadmin/configuracoes';
+
 export function RequireSuperAdmin({ children }: { children: ReactNode }) {
   const location = useLocation();
   const { user, profile, aal, mfaFactors, refreshMfaState, isLoading } =
@@ -116,6 +118,11 @@ export function RequireSuperAdmin({ children }: { children: ReactNode }) {
         </form>
       </main>
     );
+  }
+
+  // Sem fator cadastrado, a única tela útil é a que ativa o MFA.
+  if (aal !== 'aal2' && location.pathname !== MFA_SETUP_PATH) {
+    return <Navigate to={MFA_SETUP_PATH} replace />;
   }
 
   return <>{children}</>;

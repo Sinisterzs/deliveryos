@@ -59,7 +59,7 @@ const AdminContext = createContext<AdminContextValue>({
 
 export function AdminProvider({ children }: { children: ReactNode }) {
   const { slug = env.VITE_DEFAULT_TENANT_SLUG } = useParams<{ slug: string }>();
-  const { profile, memberships } = useAuth();
+  const { profile, memberships, aal } = useAuth();
   const supabase = getSupabaseClient();
 
   const [tenant, setTenant] = useState<TenantRow | null>(null);
@@ -84,10 +84,10 @@ export function AdminProvider({ children }: { children: ReactNode }) {
   }, [isLightTheme]);
 
   const effectiveRole = useMemo<TenantRole | 'superadmin' | null>(() => {
-    if (profile?.isSuperadmin) return 'superadmin';
+    if (profile?.isSuperadmin && aal === 'aal2') return 'superadmin';
     const membership = memberships.find((m) => m.tenantSlug === slug);
     return membership?.role ?? null;
-  }, [profile, memberships, slug]);
+  }, [profile, memberships, aal, slug]);
 
   const loadTenant = useCallback(async () => {
     if (!supabase) {

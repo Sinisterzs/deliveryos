@@ -252,7 +252,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const hasTenantAccess = useCallback(
     (slug: string, allowedRoles?: TenantRole[]) => {
-      if (profile?.isSuperadmin) {
+      // Sem AAL2 o banco ignora o privilégio de SuperAdmin; valem só os vínculos.
+      if (profile?.isSuperadmin && aal === 'aal2') {
         return true;
       }
       return memberships.some(
@@ -261,7 +262,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           (!allowedRoles || allowedRoles.includes(m.role)),
       );
     },
-    [profile, memberships],
+    [profile, memberships, aal],
   );
 
   // Lê a sessão no cliente: quem chama logo após signIn/signUp ainda tem o estado antigo.

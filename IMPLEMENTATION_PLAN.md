@@ -51,6 +51,10 @@
 - Escrita de pedidos somente por RPC (`0022`), testes de segurança por papel, ações no Histórico de Pedidos e E2E remotos isolados.
 - Pendente: aplicar a `0022` e executar integração e E2E remotos.
 
+### Fase 8B.4 — MFA e Regras de Pedido *(Validada localmente)*
+- MFA em todo privilégio de SuperAdmin, versão obrigatória e status compatível com entrega ou retirada (`0023`).
+- Pendente: aplicar a `0023` junto com o frontend atual e validar em Supabase real.
+
 ---
 
 ## Pendências Comerciais e Visuais (Campos Pizza)
