@@ -30,7 +30,7 @@ describe('Phase 5 — Admin Status Machine, RBAC & Platform Lock Security', () =
     const { data: created } = await anonClient.rpc('create_order', {
       p_payload: {
         tenant_slug: tenantB.slug,
-        idempotency_key: 'p5-flow',
+        idempotency_key: 'it-chave-p5-flow',
         fulfillment_type: 'pickup',
         payment_method: 'pix_on_delivery',
         customer_name: 'Cliente Fase 5',

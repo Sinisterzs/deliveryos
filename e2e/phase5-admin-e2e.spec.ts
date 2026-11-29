@@ -63,7 +63,7 @@ test.describe('Fase 5 — Demonstração E2E Dois Contextos', () => {
     await expect(consumerPage).toHaveURL(new RegExp(`/loja/${shop.slug}/pedido/`));
 
     // 3. Operador recebe pedido e captura screenshot da Central de Pedidos
-    await expect(operatorPage.getByText('Cliente Demo E2E')).toBeVisible({
+    await expect(operatorPage.getByText('Cliente Demo E2E', { exact: true })).toBeVisible({
       timeout: 12_000,
     });
     await operatorPage.screenshot({

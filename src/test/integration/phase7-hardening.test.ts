@@ -41,7 +41,7 @@ describe('Phase 7 — Concurrency, Idempotency, LGPD Anonymization & Hardening',
     // 2. 3 criações simultâneas com a mesma idempotency_key
     const payload = {
       tenant_slug: tenantB.slug,
-      idempotency_key: 'p7-idem',
+      idempotency_key: 'it-chave-p7-idem',
       customer_name: 'Cliente Concorrência',
       customer_phone: '47999991111',
       fulfillment_type: 'pickup',

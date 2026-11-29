@@ -3,10 +3,11 @@
 ## 1. Pré-requisitos Técnicos
 - [x] Migrations `0001` a `0023` versionadas e validadas em PostgreSQL local.
 - [ ] Projeto Supabase de produção criado e migrations aplicadas (ver `DEPLOYMENT.md`, sem a `0007`).
-- [ ] `0018` a `0023` aplicadas no desenvolvimento; `0019` a `0023` aplicadas na demonstração.
+- [x] `0016` a `0023` aplicadas no desenvolvimento (29/11/2026).
+- [ ] `0019` a `0023` aplicadas na demonstração.
 - [ ] Frontend atual publicado na mesma janela da `0023` (a `main` é incompatível).
 - [ ] Todos os SuperAdmins com MFA cadastrado.
-- [ ] Testes remotos (integração e E2E) aprovados após as migrations.
+- [x] Testes remotos (integração e E2E) aprovados no desenvolvimento após as migrations (29/11/2026).
 - [x] `FORCE ROW LEVEL SECURITY` ativo nas tabelas.
 - [x] `SUPABASE_SERVICE_ROLE_KEY` ausente do frontend e do bundle.
 - [x] MFA (TOTP AAL2) obrigatório no backend para operações privilegiadas do SuperAdmin.

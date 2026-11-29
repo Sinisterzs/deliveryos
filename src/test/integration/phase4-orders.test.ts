@@ -46,7 +46,7 @@ describe('Phase 4 — Real Order Creation, Price Authority & Security', () => {
     const { ids } = shop;
     const { data, error } = await createOrder({
       tenant_slug: shop.slug,
-      idempotency_key: 'p4-real',
+      idempotency_key: 'it-chave-p4-real',
       fulfillment_type: 'delivery',
       payment_method: 'pix_on_delivery',
       customer_name: 'Consumidor Fictício Teste',
@@ -144,7 +144,7 @@ describe('Phase 4 — Real Order Creation, Price Authority & Security', () => {
 
     const cross = await createOrder({
       ...base,
-      idempotency_key: 'cross',
+      idempotency_key: 'it-chave-cross',
       items: [{ kind: 'combo', product_id: closedTenant.ids.combo, quantity: 1 }],
     });
     expect(cross.error?.message).toContain('CROSS_TENANT_REFERENCE');
@@ -152,7 +152,7 @@ describe('Phase 4 — Real Order Creation, Price Authority & Security', () => {
     // Média permite até 2 sabores, enviando 3
     const excess = await createOrder({
       ...base,
-      idempotency_key: 'excess',
+      idempotency_key: 'it-chave-excess',
       items: [
         {
           kind: 'pizza',
@@ -166,7 +166,7 @@ describe('Phase 4 — Real Order Creation, Price Authority & Security', () => {
 
     const negQty = await createOrder({
       ...base,
-      idempotency_key: 'neg',
+      idempotency_key: 'it-chave-neg',
       items: [{ kind: 'standard', product_id: ids.drink, quantity: -2 }],
     });
     expect(negQty.error?.message).toContain('INVALID_QUANTITY');
@@ -176,7 +176,7 @@ describe('Phase 4 — Real Order Creation, Price Authority & Security', () => {
     await setAvailable(false);
     const unavail = await createOrder({
       ...base,
-      idempotency_key: 'unavail',
+      idempotency_key: 'it-chave-unavail',
       items: [{ kind: 'standard', product_id: ids.drink, quantity: 1 }],
     });
     expect(unavail.error?.message).toContain('PRODUCT_UNAVAILABLE');
@@ -199,14 +199,14 @@ describe('Phase 4 — Real Order Creation, Price Authority & Security', () => {
       delivery_street: 'Rua X',
       delivery_number: '10',
       delivery_zone_id: '00000000-0000-4000-a000-000000000999',
-      idempotency_key: 'zone',
+      idempotency_key: 'it-chave-zone',
     });
     expect(badZone.error?.message).toContain('INVALID_DELIVERY_ZONE');
 
     const setOpen = (is_manually_open: boolean) =>
       ctx.admin.from('tenants').update({ is_manually_open }).eq('id', shop.tenantId);
     await setOpen(false);
-    const closed = await createOrder({ ...base, idempotency_key: 'closed' });
+    const closed = await createOrder({ ...base, idempotency_key: 'it-chave-closed' });
     expect(closed.error?.message).toContain('STORE_CLOSED');
     await setOpen(true);
 
@@ -214,7 +214,7 @@ describe('Phase 4 — Real Order Creation, Price Authority & Security', () => {
       .from('subscriptions')
       .update({ status: 'suspended' })
       .eq('tenant_id', shop.tenantId);
-    const suspended = await createOrder({ ...base, idempotency_key: 'susp' });
+    const suspended = await createOrder({ ...base, idempotency_key: 'it-chave-susp' });
     expect(suspended.error?.message).toContain('TENANT_SUSPENDED');
   });
 });

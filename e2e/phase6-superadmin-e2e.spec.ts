@@ -57,7 +57,8 @@ test.describe('Phase 6 — SuperAdmin E2E & Onboarding Completo', () => {
     const secret = (await secretEl.textContent())?.trim() ?? '';
     await page.getByLabel('Código de 6 dígitos').fill(totp(secret));
     await page.getByRole('button', { name: 'Confirmar e ativar' }).click();
-    await expect(page.getByText('MFA AAL2 Ativo')).toBeVisible({
+    // exact: o aviso de AAL1 também contém "MFA AAL2 ativo".
+    await expect(page.getByText('MFA AAL2 Ativo', { exact: true })).toBeVisible({
       timeout: 10000,
     });
 

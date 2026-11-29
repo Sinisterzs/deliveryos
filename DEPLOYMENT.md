@@ -32,9 +32,9 @@ A migration `202611250007_seed_forno_sul_catalog.sql` insere um cardápio fictí
 1. Criar o projeto de produção no Supabase.
 2. `npx supabase link --project-ref <ref-de-producao>` e conferir o ref em `supabase/.temp/project-ref`.
 3. Conferir em `npx supabase migration repair --help` a opção que aponta para o projeto remoto linkado.
-4. `npx supabase migration repair 202611250007 --status applied` (com a opção conferida no passo 3).
-5. `npx supabase db push --include-all --dry-run`. A lista deve conter `0001` a `0006` e `0008` em diante, **sem** a `0007`. `--include-all` é necessário porque as versões `0001` a `0006` são anteriores à `0007` já registrada.
-6. `npx supabase db push --include-all`. Não usar `--include-seed`.
+4. `npx supabase migration repair 202611250007 --status applied` (acrescentando `--remote`).
+5. `npx supabase db push --include-all --dry-run --remote` (ver na validação abaixo o aviso sobre a senha do banco). A lista deve conter `0001` a `0006` e `0008` em diante, **sem** a `0007`. `--include-all` é necessário porque as versões `0001` a `0006` são anteriores à `0007` já registrada.
+6. `npx supabase db push --include-all --remote`. Não usar `--include-seed`.
 7. Confirmar no SQL Editor que `SELECT count(*) FROM public.tenants;` retorna `0`.
 
 A ordem de SQL dos passos 4 a 6 é validada em PostgreSQL local (`npm run test:db`). Os comandos da CLI ainda não foram executados em um projeto Supabase real.
@@ -63,6 +63,7 @@ Em banco demonstrativo limpo, aplicar até a `0006`, executar `supabase/bootstra
 
 | Migration | Efeito |
 | --- | --- |
+| `0016`, `0017` | Matriz de preços, horários e travas na criação de pedidos |
 | `0018`, `0019` | Equipe, convites e concorrência. O frontend atual depende delas |
 | `0020`, `0021` | Privilégios das RPCs de SuperAdmin e exclusão de estabelecimento |
 | `0022` | Pedidos e auditoria somente por RPC |
@@ -74,15 +75,15 @@ Verificado em 29/11/2026 em PostgreSQL local: chamadas RPC, colunas e privilégi
 
 | Frontend | Banco | Resultado |
 | --- | --- | --- |
-| Atual | `0018` a `0023` | Compatível |
+| Atual | `0016` a `0023` | Compatível |
 | Atual | Sem `0018` ou `0019` | Quebra a tela Equipe, a confirmação de pagamento e o link do proprietário no onboarding |
-| `main` (`88cdfea`) | `0018` a `0022` | Chamadas e escritas aceitas. Defeitos do próprio código permanecem: Equipe não exibe o link do convite (e o token não pode mais ser recuperado), convite pendente repetido falha sem aviso, cadastro por convite não aguarda a confirmação de e-mail e os botões do Histórico não agem |
+| `main` (`88cdfea`) | `0016` a `0022` | Chamadas e escritas aceitas. Defeitos do próprio código permanecem: Equipe não exibe o link do convite (e o token não pode mais ser recuperado), convite pendente repetido falha sem aviso, cadastro por convite não aguarda a confirmação de e-mail e os botões do Histórico não agem |
 | `main` (`88cdfea`) | `0023` | **Incompatível.** Confirmar pagamento falha com `EXPECTED_VERSION_REQUIRED`. SuperAdmin sem MFA na sessão vê telas administrativas vazias ou com erro (o cadastro do fator em Configurações continua disponível) e gravações em lojas alheias são recusadas ou não têm efeito |
 
 ### Ordem de publicação
 
 1. Fazer backup do banco.
-2. Aplicar as migrations pendentes (`db push --dry-run` antes) e publicar o frontend atual **na mesma janela**: nesse intervalo a `main` não confirma pagamentos. A demonstração já tem a `0018`; o desenvolvimento não, na verificação de 29/11/2026.
+2. Aplicar as migrations pendentes (`db push --dry-run` antes) e publicar o frontend atual **na mesma janela**: nesse intervalo a `main` não confirma pagamentos. A demonstração já tem a `0018`; o desenvolvimento estava na `0015` em 29/11/2026.
 3. Cada SuperAdmin entra, cadastra o MFA em `/superadmin/configuracoes` (se ainda não tiver) e informa o código. Quem perder o autenticador fica sem acesso até o fator ser removido pela API administrativa do Auth (`auth.admin.mfa.deleteFactor`, com `service_role`).
 4. Para estabelecimentos criados entre a `0018` e a `0019`, o convite do proprietário não tem link: gere outro em **Equipe**, substituindo o convite pendente.
 
@@ -90,19 +91,63 @@ Antes da `0022`, confirme também que nenhuma integração externa grava nas tab
 
 Rollback: cada arquivo `0019` a `0023` descreve o seu no cabeçalho. Reverter a `0023` ou a `0022` reabre as falhas que elas fecham. Reverter a `0019` restaura o defeito enquanto a `0018` estiver ativa. Voltar o frontend para a `main` exige reverter a `0023`.
 
-### Validação no Supabase de desenvolvimento
+### Validação no Supabase de desenvolvimento (Fase 9A)
 
-> **Atenção:** estes passos alteram o projeto de desenvolvimento. A `0018` **substitui os tokens de convite em texto puro por hash** e marca convites pendentes duplicados como expirados; sem backup isso não é reversível.
+**Resultado em 29/11/2026:** passos 1 a 6, 8 e 9 concluídos. O desenvolvimento está com `0001` a `0023`; funções, permissões de execução, políticas, gatilhos, colunas, restrições, índices e RLS conferem com as migrations, e os privilégios de tabela são iguais ou mais restritos. Integração: 32 aprovados e 5 da demonstração ignorados. E2E remotos: 9 de 9. As falhas encontradas na primeira execução eram dos testes (chaves de idempotência curtas e seletores ambíguos). Nenhuma linha anterior aos testes foi alterada; restaram registros imutáveis e usuários de teste bloqueados. As 25 sessões residuais de contas de teste antigas, todas bloqueadas, foram revogadas. **Pendentes:** passos 7 e 10. O desenvolvimento não tem conta ativa: a validação manual exige criar contas próprias, e a promoção a SuperAdmin exige autorização. O procedimento abaixo fica como registro.
 
-1. **Destino.** `Get-Content supabase/.temp/project-ref` deve mostrar `wvzmbffrnvlizmczzipl`. Se mostrar outro, pare.
-2. **Backup.** Exige o cliente PostgreSQL 17 (`pg_dump` não está instalado neste computador, e `supabase db dump` depende de Docker). Use a connection string do painel **sem a senha**; ela será solicitada.
+> **Atenção:** os passos 5 em diante alteram o projeto de desenvolvimento e exigem autorização. A `0018` **substitui tokens de convite em texto puro por hash** e expira convites pendentes duplicados; em 29/11/2026 o desenvolvimento não tinha convites.
+
+> **Atenção:** no Supabase CLI 3.x os comandos `db` e `migration` usam o banco **local** por padrão; o projeto vinculado exige `--remote`. Com `--remote` e **sem a senha do banco**, o CLI cria um papel temporário no projeto e pode remover bloqueios de rede, inclusive em `migration list` e `--dry-run`.
+
+0. **Preparar este computador.** Binários do PostgreSQL 17.12 (ZIP oficial da EDB, SHA-256 conferido, sem serviço) em `%LOCALAPPDATA%\Programs\postgresql-17.12-binaries`; o passo 1 os coloca no `PATH` só daquele terminal. Criar `.env.devdb.local` (ignorado pelo Git) com a linha `SUPABASE_DB_PASSWORD=<senha do banco de desenvolvimento>`.
+1. **Destino e credenciais.** Executar no mesmo terminal dos passos seguintes:
    ```powershell
-   pg_dump "<connection-string-sem-senha>" --schema=public --format=custom --file=backups/dev-pre-0018.dump
-   pg_restore --list backups/dev-pre-0018.dump
+   $env:PATH = "$env:LOCALAPPDATA\Programs\postgresql-17.12-binaries\bin;$env:PATH"
+   if ((Get-Content supabase/.temp/project-ref -Raw).Trim() -ne 'wvzmbffrnvlizmczzipl') { throw 'O vínculo não é o desenvolvimento' }
+   if ((npx --no-install supabase --version | Select-Object -Last 1) -ne '3.4.0') { throw 'Versão do CLI diferente da ensaiada' }
+   $pw = @(Get-Content .env.devdb.local) -match '^SUPABASE_DB_PASSWORD=' -replace '^SUPABASE_DB_PASSWORD=', '' | Select-Object -First 1
+   if (-not $pw) { throw 'Sem a senha, pare' }
+   $env:SUPABASE_DB_PASSWORD = $pw.Trim().Trim('"', "'"); $env:PGPASSWORD = $env:SUPABASE_DB_PASSWORD; $env:PGSSLMODE = 'require'
+   $db = '-h', 'aws-0-sa-east-1.pooler.supabase.com', '-p', '5432', '-U', 'postgres.wvzmbffrnvlizmczzipl', '-d', 'postgres'
    ```
-3. **Estado.** `npx supabase login` e `npx supabase migration list`. O esperado é `0001` a `0017` aplicadas no remoto e `0018` a `0023` pendentes. **Se houver qualquer outra pendência ou o histórico remoto estiver vazio, pare:** um `push` tentaria reaplicar migrations antigas.
-4. **Simulação.** `npx supabase db push --dry-run` deve listar somente `0018`, `0019`, `0020`, `0021`, `0022` e `0023`.
-5. **Aplicar.** `npx supabase db push` (sem `--include-seed`).
+2. **Backup** (somente leitura). O arquivo contém dados pessoais: mantenha-o apenas em `backups/`.
+   ```powershell
+   New-Item -ItemType Directory -Force backups | Out-Null
+   $dump = "backups/dev-pre-0016-$(Get-Date -Format yyyyMMdd-HHmm).dump"
+   pg_dump @db --schema=public --schema=supabase_migrations --format=custom --file=$dump
+   if ($LASTEXITCODE) { throw 'Backup falhou' }
+   pg_restore --file="$dump.sql" $dump    # lê o arquivo inteiro
+   if ($LASTEXITCODE) { throw 'Backup ilegível' }
+   Get-FileHash $dump
+   ```
+   Antes do passo 5, **testar a restauração** em um PostgreSQL local descartável. `$diferenca` deve ficar vazia (rodar sem uso do sistema entre o backup e a contagem):
+   ```powershell
+   $local = Join-Path $env:TEMP "dev-restore-$(Get-Random)"
+   $copia = 'postgresql://postgres@127.0.0.1:5499/copia?sslmode=disable'
+   initdb -D $local -U postgres -E UTF8 --no-locale --auth=trust
+   pg_ctl -D $local -l "$local.log" -o "-p 5499 -c listen_addresses=127.0.0.1" -w start
+   if ($LASTEXITCODE) { throw 'Servidor local não iniciou' }
+   try {
+     psql 'postgresql://postgres@127.0.0.1:5499/postgres?sslmode=disable' -v ON_ERROR_STOP=1 -c 'CREATE DATABASE copia'
+     psql $copia -v ON_ERROR_STOP=1 -q -f src/test/db/supabase-shim.sql -c 'DROP SCHEMA public CASCADE'
+     if ($LASTEXITCODE) { throw 'Preparação local falhou' }
+     pg_restore --dbname=$copia --section=pre-data --section=data --no-owner --no-privileges --exit-on-error $dump
+     if ($LASTEXITCODE) { throw 'Restauração falhou' }
+     $contagem = "SELECT schemaname || '.' || tablename || '=' || (xpath('/row/c/text()', query_to_xml(format('SELECT count(*) AS c FROM %I.%I', schemaname, tablename), false, true, '')))[1]::text FROM pg_tables WHERE schemaname IN ('public', 'supabase_migrations') ORDER BY 1"
+     $remoto = psql @db -At -v ON_ERROR_STOP=1 -c $contagem
+     if ($LASTEXITCODE -or -not $remoto) { throw 'Contagem remota falhou' }
+     $restaurado = psql $copia -At -v ON_ERROR_STOP=1 -c $contagem
+     $diferenca = Compare-Object $remoto $restaurado
+     "tabelas=$($remoto.Count) diferenças=$(@($diferenca).Count)"; $diferenca
+   } finally {
+     pg_ctl -D $local -w stop
+     Remove-Item $local, "$local.log" -Recurse -Force
+   }
+   ```
+   O dump não inclui o esquema `auth` nem os arquivos do Storage, que as migrations não alteram.
+3. **Estado** (somente leitura). `npx --no-install supabase migration list --remote`. Antes da aplicação de 29/11/2026, o desenvolvimento estava com `0001` a `0015` aplicadas e `0016` a `0023` pendentes; o esquema `public` conferia com as migrations até a `0015`. **Se houver qualquer outra pendência ou o histórico remoto estiver vazio, pare:** um `push` tentaria reaplicar migrations antigas.
+4. **Simulação** (somente leitura). `npx --no-install supabase db push --dry-run --skip-vault --remote` deve listar somente `0016` a `0023`. A `0016` e a `0017` passam a recusar pedidos fora do horário cadastrado e de produtos esgotados.
+5. **Aplicar** (altera o projeto). `npx --no-install supabase db push --skip-vault --remote`, sem `--include-seed`, `--include-all` ou `--include-roles`; conferir a lista antes de confirmar. Em seguida, `npx --no-install supabase migration list --remote` deve mostrar `0001` a `0023` aplicadas.
 6. **Conferir privilégios** no SQL Editor. Devem voltar 8 linhas, todas com `anon = false` e `authenticated = true`:
    ```sql
    SELECT p.proname,
@@ -138,6 +183,21 @@ Rollback: cada arquivo `0019` a `0023` descreve o seu no cabeçalho. Reverter a 
     - recuperar a senha em uma conta com e sem MFA;
     - cortar a rede na Central e no Histórico de Pedidos e usar "Tentar novamente";
     - acompanhar um pedido novo chegando em tempo real.
+
+Ao terminar, limpar o terminal: `Remove-Item Env:SUPABASE_DB_PASSWORD, Env:PGPASSWORD, Env:PGSSLMODE`.
+
+### Recuperação em caso de falha
+
+Ensaiado em 29/11/2026 com o CLI 3.4.0 em PostgreSQL local, de `0017` a `0023`: cada arquivo é aplicado em uma transação; uma falha desfaz o arquivo em execução, mantém os anteriores e o novo `push` retoma do ponto. Também ensaiado de `0015` a `0023` sobre uma cópia local do backup do desenvolvimento, sem diferenças de funções, políticas, gatilhos, colunas, restrições e índices em relação às migrations. A aplicação de `0016` a `0023` no desenvolvimento concluiu sem falhas; a recuperação não foi exercitada em um projeto Supabase.
+
+| Situação | Ação |
+| --- | --- |
+| Falha em uma migration | Parar. Guardar o erro e rodar `migration list`. Não repetir antes de entender a causa. Falha de conexão: conferir e repetir a partir do passo 3. Falha de SQL: corrigir exige autorização (ajuste de dados ou alteração do arquivo ainda não aplicado) |
+| Aplicação parcial | `0019` a `0022` podem aguardar. Parar entre `0018` e `0019` deixa o onboarding sem link de convite |
+| Defeito após aplicar | Preferir nova migration corretiva. O rollback do cabeçalho do arquivo reabre falhas e depois pede `migration repair <versão> --status reverted --remote` |
+| Perda ou corrupção de dados | Parar o uso e preservar o dump. Restaurar primeiro em local e recuperar somente as tabelas afetadas, ou restaurar em um projeto novo. **Não apagar o esquema `public`:** o gatilho em `auth.users` e as políticas do Storage dependem dele |
+
+Qualquer ação de recuperação no projeto remoto exige nova autorização.
 
 ---
 
