@@ -3,7 +3,11 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AdminHistoryPage } from '@/features/admin/pages/AdminHistoryPage';
 
-const backend = vi.hoisted(() => ({ failing: true }));
+const backend = vi.hoisted(() => ({
+  failing: true,
+  row: {} as Record<string, unknown>,
+  rpc: vi.fn(),
+}));
 
 vi.mock('@/lib/supabase', () => {
   // Construtor encadeável que resolve como o PostgREST ({ data, count, error }).
@@ -14,17 +18,7 @@ vi.mock('@/lib/supabase', () => {
           backend.failing
             ? { data: null, count: null, error: { message: 'Failed to fetch' } }
             : {
-                data: [
-                  {
-                    id: 'o-1',
-                    order_number: 7,
-                    status: 'delivered',
-                    created_at: '2026-11-29T12:00:00Z',
-                    customer_name: 'Maria Teste',
-                    payment_method: 'cash',
-                    total_cents: 5000,
-                  },
-                ],
+                data: [backend.row],
                 count: 1,
                 error: null,
               },
@@ -35,7 +29,7 @@ vi.mock('@/lib/supabase', () => {
     }
     return query;
   };
-  return { getSupabaseClient: () => ({ from: builder }) };
+  return { getSupabaseClient: () => ({ from: builder, rpc: backend.rpc }) };
 });
 
 vi.mock('@/features/admin/admin-context', () => ({
@@ -44,6 +38,33 @@ vi.mock('@/features/admin/admin-context', () => ({
     canExportPii: true,
   }),
 }));
+
+vi.mock('@/features/auth/auth-context', () => ({
+  useAuth: () => ({ refreshUserDetails: vi.fn() }),
+}));
+
+const delivered = {
+  id: 'o-1',
+  order_number: 7,
+  version: 1,
+  status: 'delivered',
+  created_at: '2026-11-29T12:00:00Z',
+  customer_name: 'Maria Teste',
+  customer_phone: '47999990000',
+  fulfillment_type: 'pickup',
+  payment_method: 'cash',
+  subtotal_cents: 5000,
+  discount_cents: 0,
+  delivery_fee_cents: 0,
+  total_cents: 5000,
+  order_items: [],
+};
+const pending = { ...delivered, status: 'pending_confirmation' };
+
+async function openOrder() {
+  renderPage();
+  fireEvent.click(await screen.findByRole('button', { name: 'Ver' }));
+}
 
 function renderPage() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -58,6 +79,7 @@ function renderPage() {
 describe('Histórico de Pedidos — falhas de consulta', () => {
   beforeEach(() => {
     backend.failing = true;
+    backend.row = delivered;
   });
 
   it('falha na carga mostra erro, bloqueia o CSV e permite repetir', async () => {
@@ -88,5 +110,42 @@ describe('Histórico de Pedidos — falhas de consulta', () => {
       expect(screen.getByRole('alert')).toHaveTextContent('pode estar desatualizada'),
     );
     expect(screen.getByText('Maria Teste')).toBeInTheDocument();
+  });
+});
+
+describe('Histórico de Pedidos — ações do detalhe', () => {
+  beforeEach(() => {
+    backend.failing = false;
+    backend.row = pending;
+    backend.rpc.mockReset();
+  });
+
+  it('aceitar o pedido chama a RPC com a versão e fecha o detalhe', async () => {
+    backend.rpc.mockResolvedValue({ data: {}, error: null });
+    await openOrder();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Aceitar pedido' }));
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(backend.rpc).toHaveBeenCalledWith('transition_order_status', {
+      p_order_id: 'o-1',
+      p_to_status: 'confirmed',
+      p_expected_version: 1,
+      p_note: 'Pedido aceito pelo estabelecimento.',
+      p_estimated_minutes: 45,
+    });
+  });
+
+  it('conflito avisa o operador e mostra o status atual do pedido', async () => {
+    backend.rpc.mockImplementation(async () => {
+      backend.row = { ...pending, status: 'confirmed', version: 2 };
+      return { data: null, error: { message: 'CONCURRENT_MODIFICATION' } };
+    });
+    await openOrder();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Aceitar pedido' }));
+
+    await screen.findByRole('button', { name: 'Iniciar preparação' });
+    expect(screen.getByRole('alert')).toHaveTextContent('alterado por outro operador');
   });
 });

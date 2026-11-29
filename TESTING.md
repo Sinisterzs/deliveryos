@@ -37,7 +37,7 @@ Remove-Item Env:ALLOW_REMOTE_INTEGRATION
 
 ### Integração (`src/test/integration/`)
 
-- Pré-requisito: migrations até a `0021` no projeto de destino. Sem a `0021`, a limpeza falha e deixa resíduos.
+- Pré-requisito: migrations até a `0022` no projeto de destino. Sem a `0021`, a limpeza falha e deixa resíduos; sem a `0022`, o teste de escrita direta em pedidos falha.
 - Roda no desenvolvimento (`.env.local` e `.env.test.local`). A URL precisa ser a do projeto esperado.
 - Cada suíte cria os próprios estabelecimentos (slug `it-...`), usuários e SuperAdmin, e apaga ao final. Os tenants existentes não são usados.
 - `demo-env.test.ts` só roda com `RUN_DEMO_INTEGRATION=true`, contra a demonstração (`.env.demo.local`). Lê a base existente e grava apenas em tenants descartáveis.
@@ -46,4 +46,15 @@ Remove-Item Env:ALLOW_REMOTE_INTEGRATION
 
 ### E2E remotos (`e2e/`)
 
-As specs além de `smoke` e `storefront` **ainda usam os estabelecimentos compartilhados** dos projetos remotos.
+```powershell
+$env:ALLOW_REMOTE_INTEGRATION = 'true'
+npm run test:e2e
+Remove-Item Env:ALLOW_REMOTE_INTEGRATION
+```
+
+- Com a autorização, rodam as specs remotas (`smoke` e `storefront` só rodam sem ela), em um worker, contra o desenvolvimento e um servidor próprio na porta `5198`, que não pode estar em uso.
+- Cada spec cria os próprios estabelecimentos e usuários (`e2e/support.ts`) e apaga ao final, com as mesmas sobras esperadas da integração. Mesmo pré-requisito de migrations.
+- `phase6` cadastra um estabelecimento pela interface, cria um SuperAdmin temporário com MFA e deixa registros de auditoria.
+- `demo-env` e `user-journey-demo` exigem também `RUN_DEMO_E2E=true` e um servidor ligado à demonstração, iniciado à parte, em `DEMO_E2E_BASE_URL` (padrões `5174` e `4175`). Entram com as contas demo; a única escrita é um usuário descartável, apagado ao final.
+- Capturas de tela ficam em `screenshots/`.
+- **Limite:** as specs remotas reescritas na Fase 8B.3 foram verificadas apenas por tipos e listagem; ainda não foram executadas.

@@ -1,33 +1,28 @@
-import fs from 'node:fs';
-import path from 'node:path';
 import { expect, test } from '@playwright/test';
+import type { TenantFixture } from '../src/test/fixtures/disposable-tenant';
+import {
+  createIntegrationContext,
+  type IntegrationContext,
+} from '../src/test/integration/helpers';
+import { createShop, login } from './support';
 
 const SCREENSHOT_DIR = 'screenshots/phase8b';
 
-function loadDemoEnv(): Record<string, string> {
-  const fullPath = path.resolve(process.cwd(), '.env.demo.local');
-  if (!fs.existsSync(fullPath)) return {};
-  const out: Record<string, string> = {};
-  for (const line of fs.readFileSync(fullPath, 'utf8').split(/\r?\n/)) {
-    const t = line.trim();
-    if (!t || t.startsWith('#')) continue;
-    const eq = t.indexOf('=');
-    if (eq <= 0) continue;
-    out[t.slice(0, eq).trim()] = t.slice(eq + 1).trim().replace(/^['"]|['"]$/g, '');
-  }
-  return out;
-}
-
-const demoEnv = loadDemoEnv();
-const hasDemoCreds = Boolean(
-  demoEnv.DEMO_OWNER_EMAIL && demoEnv.DEMO_OWNER_PASSWORD,
-);
-
-test.use({
-  baseURL: process.env.E2E_BASE_URL || 'http://localhost:4173',
-});
-
 test.describe('Phase 8B — E2E Administrativo, Equipe, Pedidos e Responsividade', () => {
+  let ctx: IntegrationContext;
+  let shop: TenantFixture;
+  let owner: { email: string; password: string };
+
+  test.beforeAll(async () => {
+    ctx = createIntegrationContext();
+    shop = await createShop(ctx);
+    owner = await ctx.createMember(shop.tenantId, 'owner');
+  });
+
+  test.afterAll(async () => {
+    await ctx?.cleanup();
+  });
+
   test('renderiza LandingPage, /convite/:token e /login sem erros', async ({
     page,
   }) => {
@@ -58,18 +53,12 @@ test.describe('Phase 8B — E2E Administrativo, Equipe, Pedidos e Responsividade
     page,
     context,
   }) => {
-    test.skip(!hasDemoCreds, 'Credenciais demo ausentes em .env.demo.local');
-
     await page.setViewportSize({ width: 1440, height: 900 });
-    await page.goto('/login');
-    await page.getByLabel(/E-mail/i).fill(demoEnv.DEMO_OWNER_EMAIL ?? '');
-    await page.getByLabel(/Senha/i).fill(demoEnv.DEMO_OWNER_PASSWORD ?? '');
-    await page.getByRole('button', { name: /Entrar/i }).click();
+    await login(page, owner, `/admin/${shop.slug}`);
 
-    await expect(page).toHaveURL(/\/admin\/forno-sul-demo/);
-
+    await expect(page).toHaveURL(new RegExp(`/admin/${shop.slug}`));
     // 1. Módulo Equipe: criar convite, verificar link copiável e revogar
-    await page.goto('/admin/forno-sul-demo/equipe');
+    await page.goto(`/admin/${shop.slug}/equipe`);
     await expect(
       page.getByRole('heading', { name: /Equipe e Permissões/i }),
     ).toBeVisible();
@@ -102,7 +91,7 @@ test.describe('Phase 8B — E2E Administrativo, Equipe, Pedidos e Responsividade
 
     // 2. Central de Pedidos: conectividade, som persistente e simulação offline/online
     await page.setViewportSize({ width: 1440, height: 900 });
-    await page.goto('/admin/forno-sul-demo/pedidos');
+    await page.goto(`/admin/${shop.slug}/pedidos`);
     await expect(
       page.getByRole('heading', { name: /Central de Pedidos/i }),
     ).toBeVisible();

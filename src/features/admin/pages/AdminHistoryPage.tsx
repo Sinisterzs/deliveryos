@@ -1,12 +1,14 @@
 import { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Download, Search } from 'lucide-react';
 import { ORDER_STATUS_LABELS, PAYMENT_METHOD_LABELS } from '@/config/constants';
 import { formatCurrencyFromCents, formatDateTimeBR } from '@/lib/format';
 import { getSupabaseClient } from '@/lib/supabase';
 import { useAdminContext } from '@/features/admin/admin-context';
 import { ComandaPrintModal } from '@/features/admin/components/ComandaPrintModal';
+import { OrderActionFeedback } from '@/features/admin/components/OrderActionFeedback';
 import { OrderDetailModal } from '@/features/admin/components/OrderDetailModal';
+import { useOrderActions } from '@/features/admin/hooks/useOrderActions';
 import {
   buildOrdersCsv,
   type AdminOrderRow,
@@ -23,6 +25,7 @@ const PAGE_SIZE = 15;
 export function AdminHistoryPage() {
   const { tenant, canExportPii } = useAdminContext();
   const supabase = getSupabaseClient();
+  const queryClient = useQueryClient();
 
   const [searchNumber, setSearchNumber] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('all');
@@ -90,6 +93,19 @@ export function AdminHistoryPage() {
     PAGE_SIZE,
   );
   const retry = () => void historyQuery.refetch();
+
+  const { transition, feedback, inFlightOrderIds } = useOrderActions({
+    setSelectedOrder,
+    // Refetch já concluído: a lista filtrada pode não conter mais o pedido.
+    findOrder: (orderId) =>
+      queryClient
+        .getQueriesData<{ rows: AdminOrderRow[] }>({
+          queryKey: ['admin-history-orders', tenant?.id],
+          type: 'active',
+        })
+        .flatMap(([, data]) => data?.rows ?? [])
+        .find((o) => o.id === orderId),
+  });
 
   const handleExportCsv = () => {
     const csv = buildOrdersCsv(paginated, canExportPii);
@@ -182,6 +198,8 @@ export function AdminHistoryPage() {
           <option value="all">Todo o período</option>
         </select>
       </div>
+
+      <OrderActionFeedback feedback={feedback} />
 
       {historyQuery.isError && history !== undefined ? (
         <div
@@ -300,8 +318,11 @@ export function AdminHistoryPage() {
       <OrderDetailModal
         order={selectedOrder}
         onClose={() => setSelectedOrder(null)}
-        onTransition={async () => {}}
+        onTransition={transition}
         onPrint={(o) => setPrintOrder(o)}
+        isMutating={
+          selectedOrder ? inFlightOrderIds.includes(selectedOrder.id) : false
+        }
       />
 
       <ComandaPrintModal

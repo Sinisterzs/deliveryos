@@ -2,7 +2,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
-import type { Database } from '@/types/database';
+import type { Database } from '../../types/database';
 import { buildTenantFixture, type TenantFixture } from '../fixtures/disposable-tenant';
 
 /** Somente projetos não produtivos conhecidos podem receber estes testes. */
@@ -35,7 +35,7 @@ function readEnv(files: readonly string[]): Record<string, string> {
   return out;
 }
 
-function totp(secret: string): string {
+export function totp(secret: string): string {
   const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
   let bits = 0;
   let value = 0;
@@ -64,7 +64,8 @@ function check(error: { message: string } | null, step: string): void {
 
 /**
  * Cada suíte cria os próprios estabelecimentos e usuários e apaga tudo no fim.
- * Requer as migrations até a 0021 no projeto de destino.
+ * Usado pela integração e pelos E2E remotos.
+ * Requer as migrations até a 0022 no projeto de destino.
  */
 export function createIntegrationContext(target: keyof typeof TARGETS = 'dev') {
   const config = TARGETS[target];
@@ -132,14 +133,19 @@ export function createIntegrationContext(target: keyof typeof TARGETS = 'dev') {
     return user;
   }
 
+  /** Promoção temporária; a limpeza rebaixa antes de tentar apagar o usuário. */
+  async function promoteSuperAdmin(id: string) {
+    superadminIds.push(id);
+    const promoted = await admin
+      .from('profiles')
+      .upsert({ id, full_name: 'SuperAdmin Teste', is_superadmin: true });
+    check(promoted.error, 'Promoção de SuperAdmin');
+  }
+
   /** SuperAdmin temporário com uma sessão AAL1 e outra AAL2 (TOTP). */
   async function createSuperAdmin() {
     const user = await createUser('superadmin');
-    superadminIds.push(user.id);
-    const promoted = await admin
-      .from('profiles')
-      .upsert({ id: user.id, full_name: 'SuperAdmin Teste', is_superadmin: true });
-    check(promoted.error, 'Promoção de SuperAdmin');
+    await promoteSuperAdmin(user.id);
 
     const aal2 = client();
     const signIn = await aal2.auth.signInWithPassword({
@@ -207,6 +213,7 @@ export function createIntegrationContext(target: keyof typeof TARGETS = 'dev') {
     createUser,
     createMember,
     createSuperAdmin,
+    promoteSuperAdmin,
     trackTenant: (id: string) => tenantIds.push(id),
     trackPlan: (id: string) => planIds.push(id),
     trackStorage: (...paths: string[]) => storagePaths.push(...paths),

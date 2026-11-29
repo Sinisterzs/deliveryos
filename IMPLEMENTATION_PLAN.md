@@ -47,6 +47,10 @@
 ### Fase 8B.2 — Estabilização antes da integração remota *(Validada localmente)*
 - Privilégios de SuperAdmin (`0020`), exclusão de estabelecimento (`0021`), erros no Histórico de Pedidos, integração com tenants descartáveis e dependências atualizadas.
 
+### Fase 8B.3 — Integridade dos Pedidos *(Validada localmente)*
+- Escrita de pedidos somente por RPC (`0022`), testes de segurança por papel, ações no Histórico de Pedidos e E2E remotos isolados.
+- Pendente: aplicar a `0022` e executar integração e E2E remotos.
+
 ---
 
 ## Pendências Comerciais e Visuais (Campos Pizza)

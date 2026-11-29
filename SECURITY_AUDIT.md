@@ -25,4 +25,13 @@
 - `0020`: as 8 funções `superadmin_*` deixam de ser executáveis por `anon`; autorização e MFA inalterados.
 - `0021`: a proteção do último proprietário passa a permitir somente a exclusão em cascata do próprio estabelecimento.
 - `npm audit` completo: 0 vulnerabilidades (`vitest` e `@vitest/coverage-v8` 4.1.12).
-- **Aberto (alta):** `staff` consegue alterar total e status de pedidos direto pela API (`orders_tenant_update`, `0002`). Ver `KNOWN_LIMITATIONS.md`.
+- Identificado: `staff` conseguia alterar total e status de pedidos direto pela API (`orders_tenant_update`, `0002`). Corrigido na `0022`.
+
+## 5. Fase 8B.3 (29/11/2026) — validada localmente, não aplicada remotamente
+- **Alta (`0022`):** removida a alteração direta de valores, pagamento, status e versão de pedidos por membros e por SuperAdmin sem MFA.
+- **Alta (`0022`):** membro de outro estabelecimento conseguia inserir entrada na linha do tempo pública de um pedido (`order_status_history_tenant_insert`). Reproduzido localmente com as migrations até a `0021`.
+- **Alta (`0022`):** era possível inserir registro de auditoria em nome de outro usuário (`audit_logs_insert`). Reproduzido localmente.
+- `anon` e `authenticated` ficam sem `INSERT`, `UPDATE`, `DELETE`, `TRUNCATE`, `REFERENCES` e `TRIGGER` em `orders`, `order_items`, `order_status_history`, `audit_logs`, `tenant_order_counters` e `order_rate_limits`. As RPCs continuam gravando.
+- Cobertura: `src/test/db/order-security.test.ts` (anon, staff, manager, owner, usuários de outro estabelecimento e SuperAdmin AAL1/AAL2).
+- **Aberto (alta):** SuperAdmin sem MFA ainda altera preços, cupons e taxas direto pela API.
+- **Aberto:** privilégios padrão nas demais tabelas; `p_expected_version` nulo aceito nas RPCs de pedido. Ver `KNOWN_LIMITATIONS.md`.

@@ -21,6 +21,7 @@
 
 ## 3. Proteção Contra Manipulação de Preços
 - O frontend envia apenas IDs de produto/tamanho/sabores/borda/adicionais, quantidades, cupom e zona de entrega.
+- Depois de criado, o pedido só muda por RPC (`transition_order_status`, `confirm_order_payment` e anonimização); a escrita direta nas tabelas de pedidos e auditoria é revogada (`0022`).
 - O backend (função transacional `create_order`) consulta os preços vigentes no banco, aplica a `pizza_pricing_rule` do tenant, valida disponibilidade de itens/loja aberta/assinatura ativa e grava os totais em uma única transação atômica.
 
 ---

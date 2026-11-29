@@ -118,4 +118,4 @@ Detalhes em [TESTING.md](./TESTING.md).
 | Fase 6 | Painel superadmin e gerenciamento de estabelecimentos | Concluída |
 | Fase 7 | Segurança, performance e responsividade | Concluída; publicação em produção pendente |
 | Fase 8A | Catálogo, preços, horários e proteções de pedido | Concluída |
-| Fase 8B / 8B.1 / 8B.2 | Equipe, convites, recuperação de senha, confiabilidade de pedidos e estabilização | Validada localmente; falta aplicar e validar em ambientes remotos |
+| Fase 8B / 8B.1 / 8B.2 / 8B.3 | Equipe, convites, recuperação de senha, confiabilidade de pedidos e estabilização | Validada localmente; falta aplicar e validar em ambientes remotos |

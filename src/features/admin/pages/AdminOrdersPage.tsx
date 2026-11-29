@@ -19,7 +19,12 @@ import { getSupabaseClient } from '@/lib/supabase';
 import { useAdminContext } from '@/features/admin/admin-context';
 import { useAuth } from '@/features/auth/auth-context';
 import { ComandaPrintModal } from '@/features/admin/components/ComandaPrintModal';
+import { OrderActionFeedback } from '@/features/admin/components/OrderActionFeedback';
 import { OrderDetailModal } from '@/features/admin/components/OrderDetailModal';
+import {
+  useOrderActions,
+  useRefreshOrders,
+} from '@/features/admin/hooks/useOrderActions';
 import {
   useOrdersRealtime,
   type SyncReason,
@@ -32,7 +37,6 @@ import {
   computePeriodStartIso,
   dedupeAndSortActiveOrders,
   dedupeAndSortClosedOrders,
-  mapOrderMutationError,
   ordersRefetchInterval,
   type ClosedPeriodFilter,
 } from '@/features/admin/lib/orders-reliability';
@@ -64,7 +68,7 @@ const EMPTY_CLOSED_RESULT = { rows: NO_ORDERS, totalCount: 0 };
 
 export function AdminOrdersPage() {
   const { tenant } = useAdminContext();
-  const { user, refreshUserDetails } = useAuth();
+  const { user } = useAuth();
   const supabase = getSupabaseClient();
   const queryClient = useQueryClient();
 
@@ -90,11 +94,6 @@ export function AdminOrdersPage() {
   const [nowMs, setNowMs] = useState(() => Date.now());
   const [selectedOrder, setSelectedOrder] = useState<AdminOrderRow | null>(null);
   const [printOrder, setPrintOrder] = useState<AdminOrderRow | null>(null);
-  const [actionFeedback, setActionFeedback] = useState<{
-    type: 'error' | 'info';
-    text: string;
-  } | null>(null);
-  const [inFlightOrderIds, setInFlightOrderIds] = useState<string[]>([]);
   const [visualAlert, setVisualAlert] = useState<{
     title: string;
     order?: AdminOrderRow;
@@ -114,7 +113,6 @@ export function AdminOrdersPage() {
     setSelectedOrder(null);
     setPrintOrder(null);
     setVisualAlert(null);
-    setActionFeedback(null);
     setClosedPage(1);
   }, [tenant?.id]);
 
@@ -123,17 +121,7 @@ export function AdminOrdersPage() {
     return () => window.clearInterval(id);
   }, []);
 
-  const invalidateOrders = useCallback(async () => {
-    if (!tenant?.id) return;
-    await Promise.all([
-      queryClient.invalidateQueries({
-        queryKey: ['admin-orders-active', tenant.id],
-      }),
-      queryClient.invalidateQueries({
-        queryKey: ['admin-orders-closed', tenant.id],
-      }),
-    ]);
-  }, [queryClient, tenant?.id]);
+  const invalidateOrders = useRefreshOrders();
 
   const handleSyncNeeded = useCallback(
     (reason: SyncReason) => {
@@ -349,101 +337,25 @@ export function AdminOrdersPage() {
     }
   };
 
-  const syncSelectedOrderFromCache = useCallback(
-    (orderId: string) => {
-      if (!tenant?.id) return;
-      const freshActive =
-        queryClient.getQueryData<AdminOrderRow[]>([
-          'admin-orders-active',
-          tenant.id,
-        ]) ?? [];
-      const found = freshActive.find((o) => o.id === orderId) ?? null;
-      setSelectedOrder(found);
-    },
-    [queryClient, tenant?.id],
-  );
+  const {
+    transition: handleTransition,
+    confirmPayment: handleConfirmPayment,
+    feedback: actionFeedback,
+    setFeedback: setActionFeedback,
+    inFlightOrderIds,
+  } = useOrderActions({
+    blocked: isStale,
+    setSelectedOrder,
+    findOrder: (orderId) =>
+      queryClient
+        .getQueryData<AdminOrderRow[]>(['admin-orders-active', tenant?.id])
+        ?.find((o) => o.id === orderId),
+  });
 
-  const handleConfirmPayment = async (order: AdminOrderRow) => {
-    if (!supabase || !tenant || isStale) return;
-    if (inFlightOrderIds.includes(order.id)) return;
-
+  // O aviso de uma ação não deve acompanhar a troca de estabelecimento.
+  useEffect(() => {
     setActionFeedback(null);
-    setInFlightOrderIds((prev) => [...prev, order.id]);
-
-    try {
-      const { data, error } = await supabase.rpc('confirm_order_payment', {
-        p_order_id: order.id,
-        p_expected_version: order.version,
-      });
-
-      if (error) {
-        const mapped = mapOrderMutationError(error.message);
-        setActionFeedback({ type: 'error', text: mapped.text });
-        if (mapped.isUnauthorized) {
-          await refreshUserDetails();
-        }
-        await invalidateOrders();
-        if (mapped.isConflict) {
-          syncSelectedOrderFromCache(order.id);
-        }
-        return;
-      }
-
-      const res = data as unknown as { already_confirmed?: boolean } | null;
-      if (res?.already_confirmed) {
-        setActionFeedback({
-          type: 'info',
-          text: `O pagamento do pedido #${order.order_number} já havia sido confirmado.`,
-        });
-      }
-
-      await invalidateOrders();
-      setSelectedOrder(null);
-    } finally {
-      setInFlightOrderIds((prev) => prev.filter((id) => id !== order.id));
-    }
-  };
-
-  const handleTransition = async (
-    order: AdminOrderRow,
-    toStatus: OrderStatus,
-    note?: string,
-    estimatedMinutes?: number,
-  ) => {
-    if (!supabase || !tenant || isStale) return;
-    if (inFlightOrderIds.includes(order.id)) return;
-
-    setActionFeedback(null);
-    setInFlightOrderIds((prev) => [...prev, order.id]);
-
-    try {
-      const { error } = await supabase.rpc('transition_order_status', {
-        p_order_id: order.id,
-        p_to_status: toStatus,
-        p_expected_version: order.version,
-        p_note: note,
-        p_estimated_minutes: estimatedMinutes,
-      });
-
-      if (error) {
-        const mapped = mapOrderMutationError(error.message);
-        setActionFeedback({ type: 'error', text: mapped.text });
-        if (mapped.isUnauthorized) {
-          await refreshUserDetails();
-        }
-        await invalidateOrders();
-        if (mapped.isConflict) {
-          syncSelectedOrderFromCache(order.id);
-        }
-        return;
-      }
-
-      await invalidateOrders();
-      setSelectedOrder(null);
-    } finally {
-      setInFlightOrderIds((prev) => prev.filter((id) => id !== order.id));
-    }
-  };
+  }, [tenant?.id, setActionFeedback]);
 
   const filterList = (list: AdminOrderRow[]) =>
     list.filter((o) => {
@@ -657,18 +569,7 @@ export function AdminOrdersPage() {
         </div>
       ) : null}
 
-      {actionFeedback ? (
-        <div
-          role={actionFeedback.type === 'error' ? 'alert' : 'status'}
-          className={`rounded-lg border px-4 py-2.5 text-xs ${
-            actionFeedback.type === 'error'
-              ? 'border-[#dc2626]/50 bg-[#dc2626]/10 text-red-200'
-              : 'border-sky-500/40 bg-sky-500/10 text-sky-200'
-          }`}
-        >
-          {actionFeedback.text}
-        </div>
-      ) : null}
+      <OrderActionFeedback feedback={actionFeedback} />
 
       <div className="flex flex-wrap items-center gap-2 text-xs">
         <input

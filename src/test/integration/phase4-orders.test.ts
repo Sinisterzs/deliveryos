@@ -94,10 +94,19 @@ describe('Phase 4 — Real Order Creation, Price Authority & Security', () => {
     const { data: tracked } = await track();
     expect((tracked as Record<string, unknown>).total_cents).toBe(8890);
 
-    await ownerBClient
+    // Desde a 0022 nem o proprietário altera o pedido fora das RPCs.
+    const { error: directErr } = await ownerBClient
       .from('orders')
-      .update({ status: 'confirmed' })
+      .update({ status: 'delivered', total_cents: 1 })
       .eq('id', String(res.order_id));
+    expect(directErr?.message).toContain('permission denied');
+
+    const { error: rpcErr } = await ownerBClient.rpc('transition_order_status', {
+      p_order_id: String(res.order_id),
+      p_to_status: 'confirmed',
+      p_expected_version: 1,
+    });
+    expect(rpcErr).toBeNull();
 
     const { data: trackedUpdated } = await track();
     expect((trackedUpdated as Record<string, unknown>).status).toBe('confirmed');

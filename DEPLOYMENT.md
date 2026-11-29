@@ -59,16 +59,18 @@ Em banco demonstrativo limpo, aplicar até a `0006`, executar `supabase/bootstra
 
 ---
 
-## 3. Bancos existentes — publicar a Fase 8B / 8B.1 / 8B.2
+## 3. Bancos existentes — publicar a Fase 8B / 8B.1 / 8B.2 / 8B.3
 
-O frontend desta fase depende das migrations `0018` e `0019`. Publicá-lo antes quebra a tela Equipe e a confirmação de pagamento. A `0020` restringe privilégios e a `0021` permite excluir estabelecimentos com proprietário.
+O frontend desta fase depende das migrations `0018` e `0019`. Publicá-lo antes quebra a tela Equipe e a confirmação de pagamento. A `0020` restringe privilégios, a `0021` permite excluir estabelecimentos com proprietário e a `0022` retira a escrita direta nas tabelas de pedidos e auditoria.
+
+A `0022` não depende do frontend novo: o código atual já grava pedidos somente por RPC. Antes de aplicá-la, confirme que o frontend publicado e qualquer integração externa não escrevem nessas tabelas com `anon` ou `authenticated`.
 
 1. Fazer backup do banco.
 2. Aplicar as migrations pendentes (`db push --dry-run` antes). A demonstração já tem a `0018`; o desenvolvimento não, na verificação de 29/11/2026.
 3. Publicar o frontend.
 4. Para estabelecimentos criados entre a `0018` e a `0019`, o convite do proprietário não tem link: gere outro em **Equipe**, substituindo o convite pendente.
 
-Rollback: cada arquivo `0019` a `0021` descreve o seu no cabeçalho. Reverter a `0019` restaura o defeito enquanto a `0018` estiver ativa.
+Rollback: cada arquivo `0019` a `0022` descreve o seu no cabeçalho. Reverter a `0022` reabre a adulteração de pedidos. Reverter a `0019` restaura o defeito enquanto a `0018` estiver ativa.
 
 ### Validação no Supabase de desenvolvimento
 
@@ -80,8 +82,8 @@ Rollback: cada arquivo `0019` a `0021` descreve o seu no cabeçalho. Reverter a 
    pg_dump "<connection-string-sem-senha>" --schema=public --format=custom --file=backups/dev-pre-0018.dump
    pg_restore --list backups/dev-pre-0018.dump
    ```
-3. **Estado.** `npx supabase login` e `npx supabase migration list`. O esperado é `0001` a `0017` aplicadas no remoto e `0018` a `0021` pendentes. **Se houver qualquer outra pendência ou o histórico remoto estiver vazio, pare:** um `push` tentaria reaplicar migrations antigas.
-4. **Simulação.** `npx supabase db push --dry-run` deve listar somente `0018`, `0019`, `0020` e `0021`.
+3. **Estado.** `npx supabase login` e `npx supabase migration list`. O esperado é `0001` a `0017` aplicadas no remoto e `0018` a `0022` pendentes. **Se houver qualquer outra pendência ou o histórico remoto estiver vazio, pare:** um `push` tentaria reaplicar migrations antigas.
+4. **Simulação.** `npx supabase db push --dry-run` deve listar somente `0018`, `0019`, `0020`, `0021` e `0022`.
 5. **Aplicar.** `npx supabase db push` (sem `--include-seed`).
 6. **Conferir privilégios** no SQL Editor. Devem voltar 8 linhas, todas com `anon = false` e `authenticated = true`:
    ```sql
@@ -93,6 +95,14 @@ Rollback: cada arquivo `0019` a `0021` descreve o seu no cabeçalho. Reverter a 
    ORDER BY 1;
    ```
 7. **Auth.** Cadastrar `http://localhost:5173/convite/**` e `http://localhost:5173/redefinir-senha` em Redirect URLs, manter a confirmação de e-mail e o MFA TOTP ativos.
+   Para a `0022`, a consulta abaixo deve retornar `0` linhas:
+   ```sql
+   SELECT t.name, r.role, p.priv
+   FROM unnest(ARRAY['orders','order_items','order_status_history','audit_logs','tenant_order_counters','order_rate_limits']) AS t(name)
+   CROSS JOIN unnest(ARRAY['anon','authenticated']) AS r(role)
+   CROSS JOIN unnest(ARRAY['INSERT','UPDATE','DELETE','TRUNCATE']) AS p(priv)
+   WHERE has_table_privilege(r.role, 'public.' || t.name, p.priv);
+   ```
 8. **Integração.** Rodar `npm run test:integration` conforme [TESTING.md](./TESTING.md).
 9. **Resíduos.** `SELECT count(*) FROM public.tenants WHERE slug LIKE 'it-%';` deve retornar `0`.
 10. **Manual** (`npm run dev`, com e-mails reais):

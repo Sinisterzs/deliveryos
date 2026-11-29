@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { createClient } from '@supabase/supabase-js';
 import { expect, test } from '@playwright/test';
+import { createIntegrationContext } from '../src/test/integration/helpers';
 
 function loadDemoEnv(): Record<string, string> {
   const fullPath = path.resolve(process.cwd(), '.env.demo.local');
@@ -21,8 +21,7 @@ function loadDemoEnv(): Record<string, string> {
 
 const demoEnv = loadDemoEnv();
 const BASE = process.env.DEMO_E2E_BASE_URL ?? 'http://localhost:4175';
-const OUT =
-  'C:/Users/kelma/.gemini/antigravity/brain/20829b04-33f1-4142-8f67-1fac5b7bc943/screenshots';
+const OUT = 'screenshots/demo';
 
 test.describe('Jornada Completa & Regressão Demo (avukyvswquwluxuzogrg)', () => {
   test('jornada completa do proprietário: Landing -> Login -> Admin -> Módulos -> Logout', async ({
@@ -118,22 +117,11 @@ test.describe('Jornada Completa & Regressão Demo (avukyvswquwluxuzogrg)', () =>
   test('usuário sem vínculo com estabelecimento vê tela limpa em /admin', async ({
     page,
   }) => {
-    const adminSb = createClient(
-      demoEnv.VITE_SUPABASE_URL ?? '',
-      demoEnv.SUPABASE_DEMO_SERVICE_ROLE_KEY ?? '',
-      { auth: { autoRefreshToken: false, persistSession: false } },
-    );
-    const email = `sem-loja-${Date.now()}@exemplo.local`;
-    const password = `SemLoja#${Date.now()}!`;
-    const created = await adminSb.auth.admin.createUser({
-      email,
-      password,
-      email_confirm: true,
-    });
-    expect(created.error).toBeNull();
-    const userId = created.data.user!.id;
+    // Confere o projeto de destino antes de criar o usuário descartável.
+    const ctx = createIntegrationContext('demo');
 
     try {
+      const { email, password } = await ctx.createUser('sem-loja');
       await page.goto(`${BASE}/login`, { waitUntil: 'networkidle' });
       await page.getByLabel('E-mail').fill(email);
       await page.getByLabel('Senha').fill(password);
@@ -148,7 +136,7 @@ test.describe('Jornada Completa & Regressão Demo (avukyvswquwluxuzogrg)', () =>
         fullPage: true,
       });
     } finally {
-      await adminSb.auth.admin.deleteUser(userId);
+      await ctx.cleanup();
     }
   });
 

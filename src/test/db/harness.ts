@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import pg from 'pg';
+import type { TenantFixture } from '../fixtures/disposable-tenant';
 
 const MIGRATIONS_DIR = path.resolve(process.cwd(), 'supabase/migrations');
 const SHIM_PATH = path.resolve(process.cwd(), 'src/test/db/supabase-shim.sql');
@@ -279,6 +280,22 @@ export class TestDb {
     } finally {
       client.release();
     }
+  }
+
+  /** Insere o estabelecimento descartável usado também na integração remota. */
+  async seedFixture(fixture: TenantFixture): Promise<void> {
+    await this.asService(async (query) => {
+      for (const [table, rows] of fixture.tables) {
+        for (const row of rows) {
+          const columns = Object.keys(row);
+          await query(
+            `INSERT INTO public.${table} (${columns.join(', ')})
+             VALUES (${columns.map((_, i) => `$${i + 1}`).join(', ')})`,
+            Object.values(row),
+          );
+        }
+      }
+    });
   }
 
   async createSuperadmin(): Promise<Actor> {

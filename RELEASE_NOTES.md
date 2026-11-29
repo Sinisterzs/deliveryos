@@ -1,5 +1,11 @@
 # Release Notes — DeliveryOS
 
+## Fase 8B.3 (não publicada)
+
+- Pedidos, histórico e auditoria deixam de aceitar escrita direta pela API; alterações somente pelas funções do banco (migration `0022`).
+- Botões de status no Histórico de Pedidos passam a funcionar.
+- Testes E2E remotos usam estabelecimentos e usuários descartáveis.
+
 ## Fase 8B.2 (não publicada)
 
 - Funções de SuperAdmin deixam de ser chamáveis sem autenticação (migration `0020`).

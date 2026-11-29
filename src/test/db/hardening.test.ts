@@ -98,23 +98,8 @@ describe('0020: privilégios das RPCs de SuperAdmin', () => {
 describe('Estabelecimento descartável dos testes de integração', () => {
   const fixture = buildTenantFixture({ acceptingOrders: true });
 
-  async function seed() {
-    await db.asService(async (query) => {
-      for (const [table, rows] of fixture.tables) {
-        for (const row of rows) {
-          const columns = Object.keys(row);
-          await query(
-            `INSERT INTO public.${table} (${columns.join(', ')})
-             VALUES (${columns.map((_, i) => `$${i + 1}`).join(', ')})`,
-            Object.values(row),
-          );
-        }
-      }
-    });
-  }
-
   it('aceita o pedido de referência e é apagado por inteiro (0021)', async () => {
-    await seed();
+    await db.seedFixture(fixture);
     const owner = await db.addMember(fixture.tenantId, 'owner');
     const { ids } = fixture;
 
