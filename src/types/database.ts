@@ -527,9 +527,14 @@ export interface Database {
           tenant_id: string;
           email: string;
           role: TenantRoleDb;
-          invite_token: string;
+          invite_token: string | null;
+          invite_token_hash: string | null;
           status: 'pending' | 'accepted' | 'revoked' | 'expired';
           invited_by: string | null;
+          accepted_at: string | null;
+          accepted_by: string | null;
+          revoked_at: string | null;
+          revoked_by: string | null;
           expires_at: string;
           created_at: string;
         };
@@ -707,6 +712,44 @@ export interface Database {
       confirm_order_payment: {
         Args: {
           p_order_id: string;
+          p_expected_version?: number;
+        };
+        Returns: Json;
+      };
+      admin_list_team_members: {
+        Args: {
+          p_tenant_id: string;
+        };
+        Returns: Json;
+      };
+      admin_list_tenant_invites: {
+        Args: {
+          p_tenant_id: string;
+        };
+        Returns: Json;
+      };
+      admin_create_tenant_invite: {
+        Args: {
+          p_tenant_id: string;
+          p_email: string;
+          p_role: TenantRoleDb;
+          p_expires_in_hours?: number;
+          p_replace_existing?: boolean;
+        };
+        Returns: Json;
+      };
+      admin_revoke_tenant_invite: {
+        Args: {
+          p_invite_id: string;
+        };
+        Returns: Json;
+      };
+      admin_update_team_member: {
+        Args: {
+          p_tenant_id: string;
+          p_user_id: string;
+          p_action: string;
+          p_role?: TenantRoleDb;
         };
         Returns: Json;
       };

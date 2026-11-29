@@ -23,6 +23,8 @@ interface OrderDetailModalProps {
   ) => Promise<void>;
   onConfirmPayment?: (order: AdminOrderRow) => Promise<void>;
   onPrint: (order: AdminOrderRow) => void;
+  isMutating?: boolean;
+  disabledOffline?: boolean;
 }
 
 export function OrderDetailModal({
@@ -31,6 +33,8 @@ export function OrderDetailModal({
   onTransition,
   onConfirmPayment,
   onPrint,
+  isMutating = false,
+  disabledOffline = false,
 }: OrderDetailModalProps) {
   const [etaMinutes, setEtaMinutes] = useState('45');
   const [cancelReason, setCancelReason] = useState('');
@@ -39,6 +43,8 @@ export function OrderDetailModal({
   const [busy, setBusy] = useState(false);
 
   if (!order) return null;
+
+  const isLocked = busy || isMutating || disabledOffline;
 
   const fullAddress =
     order.fulfillment_type === 'delivery'
@@ -261,7 +267,7 @@ export function OrderDetailModal({
               ) : order.status !== 'cancelled' && onConfirmPayment ? (
                 <button
                   type="button"
-                  disabled={busy}
+                  disabled={isLocked}
                   onClick={async () => {
                     setBusy(true);
                     try {
@@ -283,6 +289,11 @@ export function OrderDetailModal({
           {/* Ações de Status */}
           {order.status !== 'delivered' && order.status !== 'cancelled' ? (
             <div className="space-y-3 border-t border-[#2a2a32] pt-4">
+              {disabledOffline ? (
+                <p className="rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs text-amber-200">
+                  Sem conexão com a internet. Ações bloqueadas até a sincronização ser restabelecida.
+                </p>
+              ) : null}
               {order.status === 'pending_confirmation' ? (
                 <div className="flex flex-wrap items-center gap-2">
                   <label className="text-xs text-[#a1a1aa]">
@@ -298,7 +309,7 @@ export function OrderDetailModal({
                   </label>
                   <button
                     type="button"
-                    disabled={busy}
+                    disabled={isLocked}
                     onClick={() =>
                       void runTransition(
                         'confirmed',
@@ -317,11 +328,11 @@ export function OrderDetailModal({
                 {order.status === 'confirmed' ? (
                   <button
                     type="button"
-                    disabled={busy}
+                    disabled={isLocked}
                     onClick={() =>
                       void runTransition('preparing', 'Iniciado preparo.')
                     }
-                    className="rounded-lg bg-[#dc2626] px-4 py-2 text-xs font-semibold text-white hover:bg-[#b91c1c]"
+                    className="rounded-lg bg-[#dc2626] px-4 py-2 text-xs font-semibold text-white hover:bg-[#b91c1c] disabled:opacity-50"
                   >
                     Iniciar preparação
                   </button>
@@ -331,28 +342,28 @@ export function OrderDetailModal({
                   order.fulfillment_type === 'pickup' ? (
                     <button
                       type="button"
-                      disabled={busy}
+                      disabled={isLocked}
                       onClick={() =>
                         void runTransition(
                           'ready_for_pickup',
                           'Pronto para retirada.',
                         )
                       }
-                      className="rounded-lg bg-[#dc2626] px-4 py-2 text-xs font-semibold text-white hover:bg-[#b91c1c]"
+                      className="rounded-lg bg-[#dc2626] px-4 py-2 text-xs font-semibold text-white hover:bg-[#b91c1c] disabled:opacity-50"
                     >
                       Marcar pronto para retirada
                     </button>
                   ) : (
                     <button
                       type="button"
-                      disabled={busy}
+                      disabled={isLocked}
                       onClick={() =>
                         void runTransition(
                           'out_for_delivery',
                           'Saiu para entrega.',
                         )
                       }
-                      className="rounded-lg bg-[#dc2626] px-4 py-2 text-xs font-semibold text-white hover:bg-[#b91c1c]"
+                      className="rounded-lg bg-[#dc2626] px-4 py-2 text-xs font-semibold text-white hover:bg-[#b91c1c] disabled:opacity-50"
                     >
                       Despachar entrega
                     </button>
@@ -363,11 +374,11 @@ export function OrderDetailModal({
                 order.status === 'out_for_delivery' ? (
                   <button
                     type="button"
-                    disabled={busy}
+                    disabled={isLocked}
                     onClick={() =>
                       void runTransition('delivered', 'Pedido concluído.')
                     }
-                    className="rounded-lg bg-emerald-600 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-500"
+                    className="rounded-lg bg-emerald-600 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-500 disabled:opacity-50"
                   >
                     Concluir pedido
                   </button>
@@ -375,9 +386,9 @@ export function OrderDetailModal({
 
                 <button
                   type="button"
-                  disabled={busy}
+                  disabled={isLocked}
                   onClick={() => setShowCancelBox((v) => !v)}
-                  className="rounded-lg border border-[#dc2626]/60 px-3 py-2 text-xs font-semibold text-red-300 hover:bg-[#dc2626]/15"
+                  className="rounded-lg border border-[#dc2626]/60 px-3 py-2 text-xs font-semibold text-red-300 hover:bg-[#dc2626]/15 disabled:opacity-50"
                 >
                   Recusar / Cancelar
                 </button>
@@ -397,7 +408,7 @@ export function OrderDetailModal({
                   />
                   <button
                     type="button"
-                    disabled={busy || cancelReason.trim().length < 3}
+                    disabled={isLocked || cancelReason.trim().length < 3}
                     onClick={() =>
                       void runTransition('cancelled', cancelReason.trim())
                     }

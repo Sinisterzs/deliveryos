@@ -38,6 +38,7 @@ interface AuthContextValue {
   aal: 'aal1' | 'aal2' | null;
   mfaFactors: MfaFactorSummary[];
   refreshMfaState: () => Promise<void>;
+  refreshUserDetails: () => Promise<void>;
   isLoading: boolean;
   isConfigured: boolean;
   signInWithPassword: (
@@ -59,6 +60,7 @@ const AuthContext = createContext<AuthContextValue>({
   aal: null,
   mfaFactors: [],
   refreshMfaState: async () => {},
+  refreshUserDetails: async () => {},
   isLoading: false,
   isConfigured: false,
   signInWithPassword: async () => ({ profile: null, memberships: [] }),
@@ -235,6 +237,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [profile, memberships],
   );
 
+  const refreshUserDetails = useCallback(async () => {
+    if (!session?.user?.id) return;
+    await loadUserDetails(session.user.id);
+  }, [session?.user?.id, loadUserDetails]);
+
   const value = useMemo<AuthContextValue>(
     () => ({
       user: session?.user ?? null,
@@ -244,6 +251,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       aal,
       mfaFactors,
       refreshMfaState,
+      refreshUserDetails,
       isLoading,
       isConfigured,
       signInWithPassword,
@@ -257,6 +265,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       aal,
       mfaFactors,
       refreshMfaState,
+      refreshUserDetails,
       isLoading,
       isConfigured,
       signInWithPassword,

@@ -27,6 +27,7 @@ interface AdminContextValue {
   canManageCatalog: boolean;
   canManageSettings: boolean;
   canManageTeam: boolean;
+  canManageStaff: boolean;
   canExportPii: boolean;
   isLightTheme: boolean;
   surfaceClass: string;
@@ -46,6 +47,7 @@ const AdminContext = createContext<AdminContextValue>({
   canManageCatalog: false,
   canManageSettings: false,
   canManageTeam: false,
+  canManageStaff: false,
   canExportPii: false,
   isLightTheme: false,
   surfaceClass: 'border-[#2a2a32] bg-[#16161a]',
@@ -143,6 +145,11 @@ export function AdminProvider({ children }: { children: ReactNode }) {
   const canManageTeam =
     effectiveRole === 'superadmin' || effectiveRole === 'owner';
 
+  const canManageStaff =
+    effectiveRole === 'superadmin' ||
+    effectiveRole === 'owner' ||
+    effectiveRole === 'manager';
+
   const canExportPii =
     effectiveRole === 'superadmin' ||
     effectiveRole === 'owner' ||
@@ -159,6 +166,7 @@ export function AdminProvider({ children }: { children: ReactNode }) {
       canManageCatalog,
       canManageSettings,
       canManageTeam,
+      canManageStaff,
       canExportPii,
       isLightTheme,
       surfaceClass: isLightTheme
@@ -181,6 +189,7 @@ export function AdminProvider({ children }: { children: ReactNode }) {
       canManageCatalog,
       canManageSettings,
       canManageTeam,
+      canManageStaff,
       canExportPii,
       isLightTheme,
       loadTenant,

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Download, Search } from 'lucide-react';
 import { ORDER_STATUS_LABELS, PAYMENT_METHOD_LABELS } from '@/config/constants';
@@ -11,6 +11,12 @@ import {
   buildOrdersCsv,
   type AdminOrderRow,
 } from '@/features/admin/lib/analytics';
+import {
+  computeClosedPagination,
+  computePeriodStartIso,
+  type ClosedPeriodFilter,
+} from '@/features/admin/lib/orders-reliability';
+import type { OrderStatus, PaymentMethod } from '@/types/domain';
 
 const PAGE_SIZE = 15;
 
@@ -21,46 +27,67 @@ export function AdminHistoryPage() {
   const [searchNumber, setSearchNumber] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [paymentFilter, setPaymentFilter] = useState<string>('all');
+  const [periodFilter, setPeriodFilter] = useState<ClosedPeriodFilter>('30d');
   const [page, setPage] = useState(1);
   const [selectedOrder, setSelectedOrder] = useState<AdminOrderRow | null>(null);
   const [printOrder, setPrintOrder] = useState<AdminOrderRow | null>(null);
 
-  const { data: orders = [] } = useQuery({
-    queryKey: ['admin-history-orders', tenant?.id],
-    enabled: Boolean(supabase && tenant?.id),
-    queryFn: async () => {
-      if (!supabase || !tenant) return [];
-      const { data } = await supabase
-        .from('orders')
-        .select('*, order_items(*)')
-        .eq('tenant_id', tenant.id)
-        .order('created_at', { ascending: false })
-        .limit(500);
-      return (data ?? []) as unknown as AdminOrderRow[];
-    },
-  });
+  const { data: historyResult = { rows: [] as AdminOrderRow[], totalCount: 0 } } =
+    useQuery({
+      queryKey: [
+        'admin-history-orders',
+        tenant?.id,
+        page,
+        searchNumber,
+        statusFilter,
+        paymentFilter,
+        periodFilter,
+      ],
+      enabled: Boolean(supabase && tenant?.id),
+      queryFn: async () => {
+        if (!supabase || !tenant) {
+          return { rows: [] as AdminOrderRow[], totalCount: 0 };
+        }
+        const offset = (page - 1) * PAGE_SIZE;
+        let query = supabase
+          .from('orders')
+          .select('*, order_items(*)', { count: 'exact' })
+          .eq('tenant_id', tenant.id)
+          .order('created_at', { ascending: false })
+          .range(offset, offset + PAGE_SIZE - 1);
 
-  const filtered = useMemo(() => {
-    return orders.filter((o) => {
-      if (
-        searchNumber.trim() &&
-        !String(o.order_number).includes(searchNumber.trim())
-      ) {
-        return false;
-      }
-      if (statusFilter !== 'all' && o.status !== statusFilter) return false;
-      if (paymentFilter !== 'all' && o.payment_method !== paymentFilter) {
-        return false;
-      }
-      return true;
+        const num = Number(searchNumber.trim());
+        if (searchNumber.trim() && Number.isInteger(num) && num > 0) {
+          query = query.eq('order_number', num);
+        }
+        if (statusFilter !== 'all') {
+          query = query.eq('status', statusFilter as OrderStatus);
+        }
+        if (paymentFilter !== 'all') {
+          query = query.eq('payment_method', paymentFilter as PaymentMethod);
+        }
+        const startIso = computePeriodStartIso(periodFilter);
+        if (startIso) {
+          query = query.gte('created_at', startIso);
+        }
+
+        const { data, count } = await query;
+        return {
+          rows: (data ?? []) as unknown as AdminOrderRow[],
+          totalCount: count ?? 0,
+        };
+      },
     });
-  }, [orders, searchNumber, statusFilter, paymentFilter]);
 
-  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
-  const paginated = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+  const paginated = historyResult.rows;
+  const { totalPages } = computeClosedPagination(
+    historyResult.totalCount,
+    page,
+    PAGE_SIZE,
+  );
 
   const handleExportCsv = () => {
-    const csv = buildOrdersCsv(filtered, canExportPii);
+    const csv = buildOrdersCsv(paginated, canExportPii);
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -88,7 +115,7 @@ export function AdminHistoryPage() {
         ) : null}
       </div>
 
-      <div className="grid gap-3 sm:grid-cols-3">
+      <div className="grid gap-3 sm:grid-cols-4">
         <div className="relative">
           <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[#a1a1aa]" />
           <input
@@ -133,6 +160,20 @@ export function AdminHistoryPage() {
               {label}
             </option>
           ))}
+        </select>
+
+        <select
+          value={periodFilter}
+          onChange={(e) => {
+            setPeriodFilter(e.target.value as ClosedPeriodFilter);
+            setPage(1);
+          }}
+          className="rounded-lg border border-[#2a2a32] bg-[#16161a] px-3 py-2 text-xs"
+        >
+          <option value="today">Hoje</option>
+          <option value="7d">Últimos 7 dias</option>
+          <option value="30d">Últimos 30 dias</option>
+          <option value="all">Todo o período</option>
         </select>
       </div>
 
@@ -187,7 +228,7 @@ export function AdminHistoryPage() {
 
       <div className="flex items-center justify-between text-xs text-[#a1a1aa]">
         <span>
-          Página {page} de {totalPages} ({filtered.length} pedidos)
+          Página {page} de {totalPages} ({historyResult.totalCount} pedidos)
         </span>
         <div className="flex gap-2">
           <button

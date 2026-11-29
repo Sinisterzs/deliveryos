@@ -4,6 +4,12 @@ import { CheckCircle2, KeyRound, ShieldCheck } from 'lucide-react';
 import { getSupabaseClient } from '@/lib/supabase';
 import { useAuth } from '@/features/auth/auth-context';
 import { APP_NAME } from '@/config/constants';
+import { formatDateTimeBR } from '@/lib/format';
+import {
+  mapTeamRpcError,
+  TEAM_ROLE_LABELS,
+} from '@/features/admin/lib/team-helpers';
+import type { TenantRole } from '@/types/domain';
 
 interface InvitePreview {
   valid: boolean;
@@ -18,7 +24,7 @@ interface InvitePreview {
 export function AcceptInvitePage() {
   const { token = '' } = useParams<{ token: string }>();
   const navigate = useNavigate();
-  const { user, signInWithPassword } = useAuth();
+  const { user, signInWithPassword, signOut, refreshUserDetails } = useAuth();
   const supabase = getSupabaseClient();
 
   const [preview, setPreview] = useState<InvitePreview | null>(null);
@@ -64,13 +70,14 @@ export function AcceptInvitePage() {
         throw new Error(rpcErr.message);
       }
       const res = data as unknown as { tenant_slug?: string };
+      await refreshUserDetails();
       navigate(`/admin/${res.tenant_slug ?? preview?.tenant_slug ?? ''}`, {
         replace: true,
       });
     } catch (err) {
       setError(
         err instanceof Error
-          ? err.message
+          ? mapTeamRpcError(err.message)
           : 'Não foi possível aceitar o convite.',
       );
     } finally {
@@ -107,12 +114,15 @@ export function AcceptInvitePage() {
         throw new Error(rpcErr.message);
       }
       const res = data as unknown as { tenant_slug?: string };
+      await refreshUserDetails();
       navigate(`/admin/${res.tenant_slug ?? preview?.tenant_slug ?? ''}`, {
         replace: true,
       });
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : 'Falha ao concluir cadastro.',
+        err instanceof Error
+          ? mapTeamRpcError(err.message)
+          : 'Falha ao concluir cadastro.',
       );
     } finally {
       setSubmitting(false);
@@ -128,13 +138,20 @@ export function AcceptInvitePage() {
   }
 
   if (!preview?.valid) {
+    const reasonText =
+      preview?.reason === 'EXPIRED'
+        ? 'Este convite expirou. Solicite um novo link ao proprietário do estabelecimento.'
+        : preview?.reason === 'REVOKED'
+          ? 'Este convite foi revogado pelo estabelecimento.'
+          : preview?.reason === 'ACCEPTED'
+            ? 'Este convite já foi utilizado anteriormente.'
+            : 'Solicite um novo convite ao administrador do estabelecimento.';
+
     return (
       <main className="flex min-h-screen items-center justify-center bg-[#0B1120] px-4 text-slate-100">
         <div className="w-full max-w-md rounded-xl border border-slate-800 bg-[#111827] p-6 text-center">
           <h1 className="text-lg font-bold">Convite inválido ou expirado</h1>
-          <p className="mt-2 text-sm text-slate-400">
-            Solicite um novo convite ao administrador da plataforma.
-          </p>
+          <p className="mt-2 text-sm text-slate-400">{reasonText}</p>
           <Link
             to="/login"
             className="mt-5 inline-block rounded-lg bg-indigo-600 px-4 py-2 text-xs font-semibold text-white"
@@ -156,8 +173,16 @@ export function AcceptInvitePage() {
           <div>
             <h1 className="text-lg font-bold">Convite para {preview.tenant_name}</h1>
             <p className="text-xs text-slate-400">
-              {APP_NAME} · Papel: {preview.role} ({preview.masked_email})
+              {APP_NAME} · Cargo:{' '}
+              {TEAM_ROLE_LABELS[(preview.role as TenantRole) ?? 'staff'] ??
+                preview.role}{' '}
+              ({preview.masked_email})
             </p>
+            {preview.expires_at ? (
+              <p className="mt-0.5 text-[11px] text-slate-500">
+                Válido até {formatDateTimeBR(preview.expires_at)}
+              </p>
+            ) : null}
           </div>
         </div>
 
@@ -184,6 +209,13 @@ export function AcceptInvitePage() {
             >
               <CheckCircle2 className="h-4 w-4" />
               <span>{submitting ? 'Confirmando...' : 'Aceitar convite'}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => void signOut()}
+              className="w-full rounded-lg border border-slate-700 px-4 py-2 text-xs font-semibold text-slate-300 hover:text-white"
+            >
+              Entrar com outra conta
             </button>
           </div>
         ) : (
