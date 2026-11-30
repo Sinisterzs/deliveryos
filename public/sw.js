@@ -1,4 +1,5 @@
-const CACHE_NAME = 'deliveryos-static-v2';
+// Trocar o nome apaga na ativação os caches das versões anteriores.
+const CACHE_NAME = 'deliveryos-static-v3';
 const STATIC_ASSETS = ['/offline.html', '/favicon.svg', '/manifest.webmanifest'];
 
 self.addEventListener('install', (event) => {
@@ -51,23 +52,39 @@ self.addEventListener('fetch', (event) => {
 
   if (url.pathname.startsWith('/assets/') || STATIC_ASSETS.includes(url.pathname)) {
     event.respondWith(
-      caches.match(request).then(
-        (cached) =>
-          cached ||
-          fetch(request).then((response) => {
-            const cacheControl = response.headers.get('cache-control') || '';
-            if (
-              response.ok &&
-              response.type === 'basic' &&
-              !response.headers.has('set-cookie') &&
-              !cacheControl.includes('no-store')
-            ) {
-              const copy = response.clone();
-              caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
-            }
-            return response;
-          }),
+      // Só o cache desta versão: um service worker anterior pode recriar o dele.
+      caches.open(CACHE_NAME).then((cache) =>
+        cache.match(request).then(
+          (cached) =>
+            cached ||
+            fetch(request).then((response) => {
+              if (isCacheable(url.pathname, response)) {
+                cache.put(request, response.clone());
+              }
+              return response;
+            }),
+        ),
       ),
     );
   }
 });
+
+function isCacheable(pathname, response) {
+  const cacheControl = response.headers.get('cache-control') || '';
+  if (
+    response.status !== 200 ||
+    response.type !== 'basic' ||
+    response.redirected ||
+    response.headers.has('set-cookie') ||
+    cacheControl.includes('no-store')
+  ) {
+    return false;
+  }
+  if (!pathname.startsWith('/assets/')) return true;
+
+  // A hospedagem responde 200 com o index.html para um arquivo inexistente.
+  const type = (response.headers.get('content-type') || '').toLowerCase();
+  if (pathname.endsWith('.js')) return /^(text|application)\/javascript\b/.test(type);
+  if (pathname.endsWith('.css')) return /^text\/css\b/.test(type);
+  return /^(image|font)\//.test(type);
+}

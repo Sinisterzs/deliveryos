@@ -8,7 +8,7 @@
 | `npm run lint` | ESLint |
 | `npm run test` | Testes unitários e de interface (Supabase desligado) |
 | `npm run test:db` | Migrations, RPCs, RLS e concorrência em PostgreSQL 17 descartável |
-| `npm run test:e2e` | Specs locais (`smoke`, `storefront`) com Supabase desligado |
+| `npm run test:e2e` | Specs locais: `smoke` e `storefront` com Supabase desligado; `sw-cache` com o service worker real (cache, atualização e rollback) |
 | `npm run build` | Verificação de tipos e build |
 
 `npm run build` grava em `dist/` usando as variáveis de `.env.local`. Esse build não serve como artefato de produção.
@@ -53,7 +53,7 @@ npm run test:e2e
 Remove-Item Env:ALLOW_REMOTE_INTEGRATION
 ```
 
-- Com a autorização, rodam as specs remotas (`smoke` e `storefront` só rodam sem ela), em um worker, contra o desenvolvimento e um servidor próprio na porta `5198`, que não pode estar em uso.
+- Com a autorização, rodam as specs remotas (`smoke`, `storefront` e `sw-cache` só rodam sem ela), em um worker, contra o desenvolvimento e um servidor próprio na porta `5198`, que não pode estar em uso.
 - Cada spec cria os próprios estabelecimentos e usuários (`e2e/support.ts`) e apaga ao final, com as mesmas sobras esperadas da integração. Mesmo pré-requisito de migrations.
 - `phase9-realtime` intercepta o canal do Realtime para segurar a confirmação, descartar um evento e derrubar a conexão; confere que os pedidos chegam antes, durante e depois. Para repetir: `npx playwright test phase9-realtime --repeat-each=10 --retries=0`.
 - `phase6` cadastra um estabelecimento pela interface, cria um SuperAdmin temporário com MFA e deixa registros de auditoria.

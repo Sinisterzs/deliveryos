@@ -3,7 +3,7 @@
 ## Estado
 - Branch `feat/phase8b1-reliability`. Checkpoint da 8B: commit `efc02f2`; 8B.1 e 8B.2: commit `7124b0b`; 8B.3: commit `e1ef364`; 8B.4 e Fase 9A em commits locais posteriores.
 - Nada foi publicado: sem push nem deploy. Em 29/11/2026 as migrations `0016` a `0023` foram aplicadas somente no desenvolvimento (Fase 9A).
-- Demonstração: única alteração em 29/11/2026 foi o bloqueio de um SuperAdmin temporário de teste. Pelo diagnóstico pela API tem a `0018`; a `0019` a `0023` não foram confirmadas. Desenvolvimento está na `0023`.
+- Demonstração: em 29/11/2026, bloqueio de um SuperAdmin temporário de teste e revogação de sessões antigas; nenhuma migration aplicada, histórico na `0018`. Desenvolvimento está na `0023`.
 - **A `main` é incompatível com a `0023`**: ver [DEPLOYMENT.md](./DEPLOYMENT.md), seção 3.
 
 ## Entregue
@@ -32,9 +32,8 @@
 | Limpeza dos testes remotos parava na primeira falha | Passos isolados; privilégio retirado de todo usuário criado |
 
 ## Próximos passos (cada um exige autorização)
-1. Recuperar a conexão com o banco da demonstração e conferir migrations e sessões, somente leitura.
-2. Aplicar as migrations pendentes na demonstração, com backup, junto com o frontend atual, e ativar MFA no SuperAdmin dela.
-3. Criar o projeto de produção.
+1. Na demonstração, com autorização: publicar o frontend atual, ativar MFA no SuperAdmin e aplicar `0019` a `0023`, conforme [PLANO_ATUALIZACAO_DEMO.md](./PLANO_ATUALIZACAO_DEMO.md).
+2. Criar o projeto de produção.
 
 ## Não verificado
 - No desenvolvimento: confirmação de cadastro com e-mail real e recuperação de senha de conta sem MFA. Pendências e plano em [PLANO_CORRECOES_9A.md](./PLANO_CORRECOES_9A.md). Resultados em [DEPLOYMENT.md](./DEPLOYMENT.md), seção 3.

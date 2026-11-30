@@ -5,7 +5,7 @@ import { defineConfig, devices } from '@playwright/test';
 const allowRemote = process.env.ALLOW_REMOTE_INTEGRATION === 'true';
 // Specs da demonstração (contas demo; uma cria e apaga um usuário): outra autorização.
 const allowDemo = allowRemote && process.env.RUN_DEMO_E2E === 'true';
-const localSpecs = ['smoke.spec.ts', 'storefront.spec.ts'];
+const localSpecs = ['smoke.spec.ts', 'storefront.spec.ts', 'sw-cache.spec.ts'];
 const demoSpecs = ['demo-env.spec.ts', 'user-journey-demo.spec.ts'];
 // Porta própria no modo remoto para nunca usar um servidor ligado a outro projeto.
 const port = allowRemote ? 5198 : 5199;

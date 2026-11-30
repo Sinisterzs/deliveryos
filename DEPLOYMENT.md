@@ -12,6 +12,7 @@
 - **Versão do Node:** `20.x` ou superior (`22.x` / `24.x`)
 - **Roteamento SPA:** Garantido por `public/_redirects` (`/* /index.html 200`).
 - **Headers de Segurança:** Configurados em `public/_headers`.
+- **Service worker (`public/sw.js`):** em `/assets/`, guarda somente resposta `200` do tipo esperado, porque um arquivo inexistente responde `200` com HTML. Mudou a regra de cache: trocar `CACHE_NAME`, o que apaga os caches anteriores nos navegadores.
 
 ### Variáveis de Ambiente no Cloudflare Pages
 Configurar apenas variáveis públicas:
@@ -121,7 +122,7 @@ Validação da correção de tempo real, na mesma data: integração 32/32 (5 te
 
 Pendências e plano de correção: [PLANO_CORRECOES_9A.md](./PLANO_CORRECOES_9A.md).
 
-**Demonstração, 29/11/2026:** única alteração autorizada: neutralização de um SuperAdmin temporário deixado por teste antigo (item S0 do plano). Nenhuma migration aplicada. A presença da `0019` a `0023` não foi confirmada, porque a senha do banco configurada foi recusada.
+**Demonstração, 29/11/2026:** única alteração autorizada: neutralização de um SuperAdmin temporário deixado por teste antigo (item S0 do plano). Nenhuma migration aplicada. Após a correção da senha local, uma conferência somente leitura mostrou histórico em `0018`, esquema sem a `0019`, a `0021`, a `0022` e a `0023` (o efeito da `0020` já está presente), nenhuma sessão na conta neutralizada, sessões antigas abertas no SuperAdmin e no operador, nenhum pedido e nenhuma loja recebendo pedidos. Em seguida, com autorização: backup com restauração testada, revogação dessas sessões e dry-run listando somente `0019` a `0023`. Frontend publicado e ordem de atualização em [PLANO_ATUALIZACAO_DEMO.md](./PLANO_ATUALIZACAO_DEMO.md).
 
 > **Atenção:** os passos 5 em diante alteram o projeto de desenvolvimento e exigem autorização. A `0018` **substitui tokens de convite em texto puro por hash** e expira convites pendentes duplicados; em 29/11/2026 o desenvolvimento não tinha convites.
 
