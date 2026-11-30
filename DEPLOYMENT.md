@@ -14,6 +14,14 @@
 - **Headers de Segurança:** Configurados em `public/_headers`.
 - **Service worker (`public/sw.js`):** em `/assets/`, guarda somente resposta `200` do tipo esperado, porque um arquivo inexistente responde `200` com HTML. Mudou a regra de cache: trocar `CACHE_NAME`, o que apaga os caches anteriores nos navegadores.
 
+### Estado da publicação (30/11/2026)
+
+- **Implantação ativa:** `9470d49b`, commit `f522e56`, enviada pelo Wrangler. É o destino de rollback conhecido e compatível com o banco na `0023`. Se o esquema do banco mudar, verificar novamente a compatibilidade antes de usá-la.
+- **Implantações automáticas:** pausadas, com pré-visualização ignorada. O merge do PR #1 na `main` (`ce5898359ca99f5bdd7d01073f499c1e35b158dc`) não publicou nada; o responsável conferiu no painel o evento ignorado e a `9470d49b` preservada.
+- **Build nativo do Cloudflare a partir da `main`:** não validado. Reativar as implantações exige autorização ([PLANO_INTEGRACAO_MAIN.md](./PLANO_INTEGRACAO_MAIN.md), passo 7).
+- **Build em Linux fora do Cloudflare:** aprovado sobre o `1f9a79b` com Ubuntu 22.04.5, Node 22.16.0 e npm 10.9.2; 52 arquivos comparados com o site publicado, 0 diferenças (textos sem considerar fim de linha).
+- **Não voltar à `48c731db` nem publicar o `88cdfea`:** incompatíveis com a `0023`.
+
 ### Variáveis de Ambiente no Cloudflare Pages
 Configurar apenas variáveis públicas:
 - `VITE_SUPABASE_URL`
@@ -80,19 +88,19 @@ Verificado em 29/11/2026 em PostgreSQL local: chamadas RPC, colunas e privilégi
 | --- | --- | --- |
 | Atual | `0016` a `0023` | Compatível |
 | Atual | Sem `0018` ou `0019` | Quebra a tela Equipe, a confirmação de pagamento e o link do proprietário no onboarding |
-| `main` (`88cdfea`) | `0016` a `0022` | Chamadas e escritas aceitas. Defeitos do próprio código permanecem: Equipe não exibe o link do convite (e o token não pode mais ser recuperado), convite pendente repetido falha sem aviso, cadastro por convite não aguarda a confirmação de e-mail e os botões do Histórico não agem |
-| `main` (`88cdfea`) | `0023` | **Incompatível.** Confirmar pagamento falha com `EXPECTED_VERSION_REQUIRED`. SuperAdmin sem MFA na sessão vê telas administrativas vazias ou com erro (o cadastro do fator em Configurações continua disponível) e gravações em lojas alheias são recusadas ou não têm efeito |
+| `88cdfea` (`main` anterior ao PR #1) | `0016` a `0022` | Chamadas e escritas aceitas. Defeitos do próprio código permanecem: Equipe não exibe o link do convite (e o token não pode mais ser recuperado), convite pendente repetido falha sem aviso, cadastro por convite não aguarda a confirmação de e-mail e os botões do Histórico não agem |
+| `88cdfea` (`main` anterior ao PR #1) | `0023` | **Incompatível.** Confirmar pagamento falha com `EXPECTED_VERSION_REQUIRED`. SuperAdmin sem MFA na sessão vê telas administrativas vazias ou com erro (o cadastro do fator em Configurações continua disponível) e gravações em lojas alheias são recusadas ou não têm efeito |
 
 ### Ordem de publicação
 
 1. Fazer backup do banco.
-2. Aplicar as migrations pendentes (`db push --dry-run` antes) e publicar o frontend atual **na mesma janela**: nesse intervalo a `main` não confirma pagamentos. A demonstração já tem a `0018`; o desenvolvimento estava na `0015` em 29/11/2026.
+2. Aplicar as migrations pendentes (`db push --dry-run` antes) e publicar o frontend atual **na mesma janela**: nesse intervalo o frontend do `88cdfea` não confirma pagamentos. Desenvolvimento e demonstração já estão na `0023` (29 e 30/11/2026); antes, a demonstração estava na `0018` e o desenvolvimento na `0015`.
 3. Cada SuperAdmin entra, cadastra o MFA em `/superadmin/configuracoes` (se ainda não tiver) e informa o código. Quem perder o autenticador fica sem acesso até o fator ser removido pela API administrativa do Auth (`auth.admin.mfa.deleteFactor`, com `service_role`).
 4. Para estabelecimentos criados entre a `0018` e a `0019`, o convite do proprietário não tem link: gere outro em **Equipe**, substituindo o convite pendente.
 
 Antes da `0022`, confirme também que nenhuma integração externa grava nas tabelas de pedidos com `anon` ou `authenticated`. Antes da `0023`, confirme que nenhuma integração chama as RPCs de pedido sem `p_expected_version` nem depende de SuperAdmin sem MFA.
 
-Rollback: cada arquivo `0019` a `0023` descreve o seu no cabeçalho. Reverter a `0023` ou a `0022` reabre as falhas que elas fecham. Reverter a `0019` restaura o defeito enquanto a `0018` estiver ativa. Voltar o frontend para a `main` exige reverter a `0023`.
+Rollback: cada arquivo `0019` a `0023` descreve o seu no cabeçalho. Reverter a `0023` ou a `0022` reabre as falhas que elas fecham. Reverter a `0019` restaura o defeito enquanto a `0018` estiver ativa. Voltar o frontend para o `88cdfea` exige reverter a `0023`.
 
 ### Validação no Supabase de desenvolvimento (Fase 9A)
 
