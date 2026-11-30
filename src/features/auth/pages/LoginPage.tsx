@@ -140,6 +140,12 @@ export function LoginPage() {
             ) : null}
           </div>
 
+          <div className="text-right text-xs">
+            <Link to="/recuperar-senha" className="text-[#A3A3A3] hover:text-white">
+              Esqueci minha senha
+            </Link>
+          </div>
+
           <button
             type="submit"
             disabled={isSubmitting || !isConfigured}

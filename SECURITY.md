@@ -11,7 +11,7 @@
 
 | Papel | Escopo | Permissões |
 | --- | --- | --- |
-| `superadmin` | Plataforma | Gerenciar todos os tenants, assinaturas, planos, administradores e logs globais |
+| `superadmin` | Plataforma | Gerenciar todos os tenants, assinaturas, planos, administradores e logs globais, somente em sessão com MFA (AAL2) |
 | `owner` | Tenant | Controle total do estabelecimento, equipe, catálogo, pedidos e identidade visual |
 | `manager` | Tenant | Gerenciar pedidos, cardápio, promoções, zonas e horários |
 | `staff` | Tenant | Visualizar e atualizar status de pedidos |
@@ -21,6 +21,7 @@
 
 ## 3. Proteção Contra Manipulação de Preços
 - O frontend envia apenas IDs de produto/tamanho/sabores/borda/adicionais, quantidades, cupom e zona de entrega.
+- Depois de criado, o pedido só muda por RPC (`transition_order_status`, `confirm_order_payment` e anonimização); a escrita direta nas tabelas de pedidos e auditoria é revogada (`0022`).
 - O backend (função transacional `create_order`) consulta os preços vigentes no banco, aplica a `pizza_pricing_rule` do tenant, valida disponibilidade de itens/loja aberta/assinatura ativa e grava os totais em uma única transação atômica.
 
 ---
@@ -28,7 +29,7 @@
 ## 4. Segredos, Entradas e Anti-Abuso
 - **Segredos:** Nenhuma chave privada (`SUPABASE_SERVICE_ROLE_KEY`, tokens administrativos) pode ser prefixada com `VITE_` ou incluída no bundle do navegador.
 - **Validação de Entradas:** Schemas Zod no frontend e validação equivalente no backend (Edge Functions e constraints SQL).
-- **Rate Limiting:** Aplicado nas operações públicas sensíveis (criação de pedidos, validação de cupons e consulta por `tracking_token`) via Edge Functions + regras de WAF/Rate Limiting no Cloudflare.
+- **Rate Limiting:** implementado hoje apenas na criação de pedidos (`create_order`, por telefone). Para cupons e consulta por `tracking_token`, e para limites por origem, falta configurar WAF/Rate Limiting. Não há Edge Functions no projeto.
 - **Sem `localStorage` como Banco:** Apenas preferências não sensíveis e rascunho de carrinho no cliente.
 
 ---

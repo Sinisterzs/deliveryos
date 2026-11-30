@@ -1,4 +1,7 @@
+import type { AdminOrderRow } from '@/features/admin/lib/analytics';
+
 const ALERTED_STORAGE_KEY = 'deliveryos-alerted-orders';
+const SOUND_PREF_PREFIX = 'deliveryos-sound-enabled';
 const CHANNEL_NAME = 'deliveryos-order-alerts';
 
 let audioCtx: AudioContext | null = null;
@@ -16,6 +19,27 @@ function getAudioContext(): AudioContext | null {
   return audioCtx;
 }
 
+export function getSoundPreference(scopeKey = 'default'): boolean {
+  if (typeof window === 'undefined' || !window.localStorage) return false;
+  try {
+    return window.localStorage.getItem(`${SOUND_PREF_PREFIX}:${scopeKey}`) === 'true';
+  } catch {
+    return false;
+  }
+}
+
+export function setSoundPreference(enabled: boolean, scopeKey = 'default'): void {
+  if (typeof window === 'undefined' || !window.localStorage) return;
+  try {
+    window.localStorage.setItem(
+      `${SOUND_PREF_PREFIX}:${scopeKey}`,
+      enabled ? 'true' : 'false',
+    );
+  } catch {
+    // ignore storage errors
+  }
+}
+
 export async function unlockAudio(): Promise<boolean> {
   const ctx = getAudioContext();
   if (!ctx) return false;
@@ -25,16 +49,23 @@ export async function unlockAudio(): Promise<boolean> {
   return ctx.state === 'running';
 }
 
-export async function playNewOrderChime(): Promise<boolean> {
+export async function playNewOrderChime(): Promise<{
+  played: boolean;
+  blocked: boolean;
+}> {
   const ctx = getAudioContext();
-  if (!ctx) return false;
+  if (!ctx) return { played: false, blocked: true };
 
   if (ctx.state === 'suspended') {
     try {
       await ctx.resume();
     } catch {
-      return false;
+      return { played: false, blocked: true };
     }
+  }
+
+  if (ctx.state !== 'running') {
+    return { played: false, blocked: true };
   }
 
   const now = ctx.currentTime;
@@ -56,7 +87,7 @@ export async function playNewOrderChime(): Promise<boolean> {
     osc.stop(now + idx * 0.14 + 0.3);
   });
 
-  return true;
+  return { played: true, blocked: false };
 }
 
 export function hasAlertedOrder(orderId: string): boolean {
@@ -77,7 +108,7 @@ export function markOrderAlerted(orderId: string): void {
     const raw = window.localStorage.getItem(ALERTED_STORAGE_KEY);
     const list = raw ? (JSON.parse(raw) as string[]) : [];
     if (!list.includes(orderId)) {
-      const trimmed = [...list.slice(-100), orderId];
+      const trimmed = [...list.slice(-150), orderId];
       window.localStorage.setItem(ALERTED_STORAGE_KEY, JSON.stringify(trimmed));
     }
     if (typeof BroadcastChannel !== 'undefined') {
@@ -88,4 +119,42 @@ export function markOrderAlerted(orderId: string): void {
   } catch {
     // ignore storage errors
   }
+}
+
+export function subscribeAlertChannel(
+  onOrderAlerted: (orderId: string) => void,
+): () => void {
+  if (typeof BroadcastChannel === 'undefined') {
+    return () => {};
+  }
+  const ch = new BroadcastChannel(CHANNEL_NAME);
+  ch.onmessage = (event: MessageEvent<{ type?: string; orderId?: string }>) => {
+    if (event.data?.type === 'ORDER_ALERTED' && event.data.orderId) {
+      onOrderAlerted(event.data.orderId);
+    }
+  };
+  return () => {
+    ch.close();
+  };
+}
+
+export function detectNewUnalertedOrders(
+  orders: AdminOrderRow[],
+  baselineSeenIds: Set<string>,
+  isReconnect: boolean,
+): {
+  newOrders: AdminOrderRow[];
+  coalescedCount: number;
+} {
+  const newOrders = orders.filter(
+    (o) =>
+      o.status === 'pending_confirmation' &&
+      !baselineSeenIds.has(o.id) &&
+      !hasAlertedOrder(o.id),
+  );
+
+  return {
+    newOrders,
+    coalescedCount: isReconnect && newOrders.length > 1 ? newOrders.length : 0,
+  };
 }

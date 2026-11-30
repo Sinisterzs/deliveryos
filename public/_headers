@@ -23,6 +23,15 @@
   Referrer-Policy: no-referrer
   Cache-Control: no-store
 
+/recuperar-senha
+  X-Robots-Tag: noindex, nofollow
+  Cache-Control: no-store
+
+/redefinir-senha
+  X-Robots-Tag: noindex, nofollow
+  Referrer-Policy: no-referrer
+  Cache-Control: no-store
+
 /loja/*/pedido/*
   X-Robots-Tag: noindex, nofollow
   Referrer-Policy: no-referrer

@@ -35,7 +35,8 @@ Todos os valores monetários são armazenados como inteiros em centavos (`intege
 - **Imutabilidade do Pedido:** `order_items` grava cópia textual e monetária no momento da compra; alterações futuras no cardápio não alteram pedidos passados.
 - **Anti-duplicação:** `UNIQUE (tenant_id, idempotency_key)` em `orders`.
 - **Rastreamento Seguro:** `tracking_token` gerado com alta entropia (`gen_random_bytes(24)` em hex/base64url), permitindo consulta pública apenas daquele pedido específico via RPC controlada, sem expor dados de outros clientes.
-- **Máquina de Estados de Pedido:**
+- **Escrita somente por RPC (`0022`):** `anon` e `authenticated` têm apenas leitura, sujeita à RLS, em `orders`, `order_items`, `order_status_history`, `audit_logs`, `tenant_order_counters` e `order_rate_limits`.
+- **Máquina de Estados de Pedido:** as RPCs exigem a versão do pedido; `ready_for_pickup` vale somente para retirada e `out_for_delivery` somente para entrega (`0023`).
   - `pending_confirmation` → `confirmed` | `cancelled`
   - `confirmed` → `preparing` | `cancelled`
   - `preparing` → `ready_for_pickup` | `out_for_delivery` | `cancelled`
@@ -48,6 +49,6 @@ Todos os valores monetários são armazenados como inteiros em centavos (`intege
 
 - **Padrão:** `ENABLE ROW LEVEL SECURITY` e `FORCE ROW LEVEL SECURITY` em todas as tabelas.
 - **Funções auxiliares (`SECURITY DEFINER`):**
-  - `is_superadmin()`: verifica claim/tabela de superadministradores.
+  - `is_superadmin()`: perfil marcado como SuperAdmin **e** sessão AAL2 (`0023`).
   - `has_tenant_role(p_tenant_id uuid, p_roles text[])`: verifica vínculo ativo em `tenant_members`.
 - **Leitura pública controlada:** Apenas dados públicos de catálogo, horários, zonas de entrega e promoções de tenants ativos. `orders` e `order_items` **nunca** são listáveis publicamente via `SELECT` direto; o acompanhamento público usa exclusivamente a função RPC `get_order_by_token(p_slug, p_token)`.

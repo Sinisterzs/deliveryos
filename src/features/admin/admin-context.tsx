@@ -27,6 +27,7 @@ interface AdminContextValue {
   canManageCatalog: boolean;
   canManageSettings: boolean;
   canManageTeam: boolean;
+  canManageStaff: boolean;
   canExportPii: boolean;
   isLightTheme: boolean;
   surfaceClass: string;
@@ -46,6 +47,7 @@ const AdminContext = createContext<AdminContextValue>({
   canManageCatalog: false,
   canManageSettings: false,
   canManageTeam: false,
+  canManageStaff: false,
   canExportPii: false,
   isLightTheme: false,
   surfaceClass: 'border-[#2a2a32] bg-[#16161a]',
@@ -57,7 +59,7 @@ const AdminContext = createContext<AdminContextValue>({
 
 export function AdminProvider({ children }: { children: ReactNode }) {
   const { slug = env.VITE_DEFAULT_TENANT_SLUG } = useParams<{ slug: string }>();
-  const { profile, memberships } = useAuth();
+  const { profile, memberships, aal } = useAuth();
   const supabase = getSupabaseClient();
 
   const [tenant, setTenant] = useState<TenantRow | null>(null);
@@ -82,10 +84,10 @@ export function AdminProvider({ children }: { children: ReactNode }) {
   }, [isLightTheme]);
 
   const effectiveRole = useMemo<TenantRole | 'superadmin' | null>(() => {
-    if (profile?.isSuperadmin) return 'superadmin';
+    if (profile?.isSuperadmin && aal === 'aal2') return 'superadmin';
     const membership = memberships.find((m) => m.tenantSlug === slug);
     return membership?.role ?? null;
-  }, [profile, memberships, slug]);
+  }, [profile, memberships, aal, slug]);
 
   const loadTenant = useCallback(async () => {
     if (!supabase) {
@@ -143,6 +145,11 @@ export function AdminProvider({ children }: { children: ReactNode }) {
   const canManageTeam =
     effectiveRole === 'superadmin' || effectiveRole === 'owner';
 
+  const canManageStaff =
+    effectiveRole === 'superadmin' ||
+    effectiveRole === 'owner' ||
+    effectiveRole === 'manager';
+
   const canExportPii =
     effectiveRole === 'superadmin' ||
     effectiveRole === 'owner' ||
@@ -159,6 +166,7 @@ export function AdminProvider({ children }: { children: ReactNode }) {
       canManageCatalog,
       canManageSettings,
       canManageTeam,
+      canManageStaff,
       canExportPii,
       isLightTheme,
       surfaceClass: isLightTheme
@@ -181,6 +189,7 @@ export function AdminProvider({ children }: { children: ReactNode }) {
       canManageCatalog,
       canManageSettings,
       canManageTeam,
+      canManageStaff,
       canExportPii,
       isLightTheme,
       loadTenant,

@@ -128,6 +128,16 @@ const AcceptInvitePage = lazy(() =>
     default: m.AcceptInvitePage,
   })),
 );
+const ForgotPasswordPage = lazy(() =>
+  import('@/features/auth/pages/ForgotPasswordPage').then((m) => ({
+    default: m.ForgotPasswordPage,
+  })),
+);
+const ResetPasswordPage = lazy(() =>
+  import('@/features/auth/pages/ResetPasswordPage').then((m) => ({
+    default: m.ResetPasswordPage,
+  })),
+);
 const LegalDocumentPage = lazy(() =>
   import('@/features/legal/pages/LegalDocumentPage').then((m) => ({
     default: m.LegalDocumentPage,
@@ -149,6 +159,8 @@ export function AppRoutes() {
         <Route path="/" element={<LandingPage />} />
         <Route path="/login" element={<LoginPage />} />
         <Route path="/convite/:token" element={<AcceptInvitePage />} />
+        <Route path="/recuperar-senha" element={<ForgotPasswordPage />} />
+        <Route path="/redefinir-senha" element={<ResetPasswordPage />} />
         <Route path="/privacidade" element={<LegalDocumentPage kind="privacy" />} />
         <Route path="/termos" element={<LegalDocumentPage kind="terms" />} />
 
