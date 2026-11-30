@@ -58,6 +58,8 @@ COMMIT;
 
 Em banco demonstrativo limpo, aplicar até a `0006`, executar `supabase/bootstrap_demo.sql` e então aplicar as demais. `supabase/seed_demo.sql` e `scripts/provision-demo-accounts.mjs` completam o ambiente. **Nunca** usar esses arquivos em produção.
 
+> **Proibido:** não executar `scripts/provision-demo-accounts.mjs` até a resolução do S8 ([PLANO_CORRECOES_9A.md](./PLANO_CORRECOES_9A.md)). O script redefine as senhas das contas demo, inclusive a do SuperAdmin.
+
 ---
 
 ## 3. Bancos existentes — publicar as Fases 8B a 8B.4
