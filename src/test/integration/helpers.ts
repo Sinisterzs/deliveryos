@@ -163,42 +163,55 @@ export function createIntegrationContext(target: keyof typeof TARGETS = 'dev') {
     return { id: user.id, aal1: user.client, aal2 };
   }
 
+  // shortcut: processo encerrado à força não executa a limpeza; conferir SuperAdmins
+  // "SuperAdmin Teste" depois de interromper uma suíte remota.
   async function cleanup(): Promise<void> {
     const failures: string[] = [];
-    const note = (step: string, error: { message: string } | null) => {
-      if (error) failures.push(`${step}: ${error.message}`);
-    };
+    // Cada passo é isolado: erro devolvido ou exceção não impede os seguintes.
+    async function step(
+      name: string,
+      run: () => PromiseLike<{ error: { message: string } | null }>,
+    ): Promise<boolean> {
+      try {
+        const { error } = await run();
+        if (error) failures.push(`${name}: ${error.message}`);
+        return !error;
+      } catch (cause) {
+        failures.push(`${name}: ${String(cause)}`);
+        return false;
+      }
+    }
 
     // Primeiro retira o privilégio: vale mesmo que o usuário não possa ser apagado.
-    for (const id of superadminIds) {
-      const { error } = await admin
-        .from('profiles')
-        .update({ is_superadmin: false })
-        .eq('id', id);
-      note(`Rebaixar SuperAdmin ${id}`, error);
+    // Inclui todos os usuários criados, caso um teste de escalada tenha tido sucesso.
+    for (const id of new Set([...superadminIds, ...userIds])) {
+      await step(`Rebaixar SuperAdmin ${id}`, () =>
+        admin.from('profiles').update({ is_superadmin: false }).eq('id', id),
+      );
     }
     if (storagePaths.length > 0) {
-      const { error } = await admin.storage.from('tenant-assets').remove(storagePaths);
-      note('Storage', error);
+      await step('Storage', () => admin.storage.from('tenant-assets').remove(storagePaths));
     }
     for (const id of tenantIds) {
-      const { error } = await admin.from('tenants').delete().eq('id', id);
-      note(`Tenant ${id}`, error);
+      await step(`Tenant ${id}`, () => admin.from('tenants').delete().eq('id', id));
     }
     for (const id of planIds) {
-      const { error } = await admin.from('plans').delete().eq('id', id);
-      note(`Plano ${id}`, error);
+      await step(`Plano ${id}`, () => admin.from('plans').delete().eq('id', id));
     }
     for (const id of userIds) {
-      const { error } = await admin.auth.admin.deleteUser(id);
-      if (!error) continue;
+      const deleted = await admin.auth.admin.deleteUser(id).then(
+        ({ error }) => !error,
+        () => false,
+      );
+      if (deleted) continue;
       // audit_logs é imutável e pode impedir a exclusão: o usuário fica bloqueado.
-      const banned = await admin.auth.admin.updateUserById(id, {
-        ban_duration: '876000h',
-        password: `Revoked!9${crypto.randomUUID()}`,
-      });
-      note(`Bloquear usuário ${id}`, banned.error);
-      console.warn(`Usuário de teste não apagado, apenas bloqueado: ${id}`);
+      const banned = await step(`Bloquear usuário ${id}`, () =>
+        admin.auth.admin.updateUserById(id, {
+          ban_duration: '876000h',
+          password: `Revoked!9${crypto.randomUUID()}`,
+        }),
+      );
+      if (banned) console.warn(`Usuário de teste não apagado, apenas bloqueado: ${id}`);
     }
 
     if (failures.length > 0) {

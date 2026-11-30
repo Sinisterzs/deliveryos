@@ -1,9 +1,9 @@
 # Handoff — Fases 8B.1 a 8B.4 (29/11/2026)
 
 ## Estado
-- Branch `feat/phase8b1-reliability`. Checkpoint da 8B: commit `efc02f2`; 8B.1 e 8B.2: commit `7124b0b`; 8B.3: commit `e1ef364`; 8B.4 em commit local posterior.
+- Branch `feat/phase8b1-reliability`. Checkpoint da 8B: commit `efc02f2`; 8B.1 e 8B.2: commit `7124b0b`; 8B.3: commit `e1ef364`; 8B.4 e Fase 9A em commits locais posteriores.
 - Nada foi publicado: sem push nem deploy. Em 29/11/2026 as migrations `0016` a `0023` foram aplicadas somente no desenvolvimento (Fase 9A).
-- Demonstração não foi alterada; pelo último registro tem a `0018` (sem a `0019` a `0023`). Desenvolvimento está na `0023`.
+- Demonstração: única alteração em 29/11/2026 foi o bloqueio de um SuperAdmin temporário de teste. Pelo diagnóstico pela API tem a `0018`; a `0019` a `0023` não foram confirmadas. Desenvolvimento está na `0023`.
 - **A `main` é incompatível com a `0023`**: ver [DEPLOYMENT.md](./DEPLOYMENT.md), seção 3.
 
 ## Entregue
@@ -27,14 +27,17 @@
 | SuperAdmin sem MFA lia e alterava dados | Migration `0023` e verificação de MFA no frontend |
 | RPCs de pedido aceitavam chamada sem versão | `0023` |
 | Status incompatível com entrega ou retirada | `0023` |
+| Pedido novo podia demorar até 30 s na Central | Tempo real somente após a confirmação da inscrição, com nova consulta |
+| Numeração dos autenticadores mudava com o uso | Ordem por criação e nomes personalizados |
+| Limpeza dos testes remotos parava na primeira falha | Passos isolados; privilégio retirado de todo usuário criado |
 
 ## Próximos passos (cada um exige autorização)
-1. Concluir a validação manual no desenvolvimento (Auth e fluxos com e-mail real): [DEPLOYMENT.md](./DEPLOYMENT.md), seção 3, passos 7 e 10.
-2. Aplicar `0019` a `0023` na demonstração, com backup, junto com o frontend atual.
+1. Recuperar a conexão com o banco da demonstração e conferir migrations e sessões, somente leitura.
+2. Aplicar as migrations pendentes na demonstração, com backup, junto com o frontend atual, e ativar MFA no SuperAdmin dela.
 3. Criar o projeto de produção.
 
 ## Não verificado
-- Configuração do Auth, e-mails reais e fluxos manuais no desenvolvimento.
+- No desenvolvimento: confirmação de cadastro com e-mail real e recuperação de senha de conta sem MFA. Pendências e plano em [PLANO_CORRECOES_9A.md](./PLANO_CORRECOES_9A.md). Resultados em [DEPLOYMENT.md](./DEPLOYMENT.md), seção 3.
 - Testes da demonstração (`demo-env` e `user-journey-demo`) não foram executados.
 
 ## Pendências

@@ -9,7 +9,10 @@ import { ResetPasswordPage } from '@/features/auth/pages/ResetPasswordPage';
 type Listener = (event: string, session: unknown) => Promise<void> | void;
 
 const fake = vi.hoisted(() => ({
-  session: null as null | { user: { id: string; email: string } },
+  session: null as null | {
+    user: { id: string; email: string; user_metadata?: Record<string, unknown> };
+  },
+  factors: [] as Array<{ id: string; status: string; created_at?: string }>,
   listeners: [] as unknown[],
   memberships: [] as unknown[],
   rpc: vi.fn(),
@@ -47,8 +50,7 @@ vi.mock('@/lib/supabase', () => {
       mfa: {
         getAuthenticatorAssuranceLevel: () =>
           Promise.resolve({ data: { currentLevel: 'aal1' } }),
-        listFactors: () =>
-          Promise.resolve({ data: { totp: [{ id: 'f-1', status: 'verified' }] } }),
+        listFactors: () => Promise.resolve({ data: { totp: fake.factors } }),
         challengeAndVerify: fake.challengeAndVerify,
       },
     },
@@ -87,6 +89,7 @@ beforeEach(() => {
   fake.session = null;
   fake.listeners = [];
   fake.memberships = [];
+  fake.factors = [{ id: 'f-1', status: 'verified' }];
   for (const mock of [
     fake.rpc,
     fake.signUp,
@@ -205,5 +208,48 @@ describe('Recuperação de senha', () => {
     });
     expect(fake.signOut).toHaveBeenCalledWith({ scope: 'others' });
     await waitFor(() => expect(window.sessionStorage.length).toBe(0));
+  });
+
+  it('com dois fatores, identifica pelo nome, ordena por criação e verifica o escolhido', async () => {
+    fake.session = {
+      user: {
+        id: 'u-1',
+        email: 'dono@exemplo.local',
+        user_metadata: { mfa_factor_names: { 'f-novo': 'Tablet' } },
+      },
+    };
+    // Ordem invertida: a tela não pode depender da ordem do Auth.
+    fake.factors = [
+      { id: 'f-novo', status: 'verified', created_at: '2026-11-30T01:02:23Z' },
+      { id: 'f-orig', status: 'verified', created_at: '2026-11-29T22:00:46Z' },
+    ];
+    fake.updateUser
+      .mockResolvedValueOnce({ data: {}, error: { code: 'insufficient_aal' } })
+      .mockResolvedValue({ data: {}, error: null });
+    renderAt('/redefinir-senha', <ResetPasswordPage />);
+    await screen.findByText('Link inválido ou expirado');
+    await emit('PASSWORD_RECOVERY');
+    await screen.findByLabelText(/Nova senha/);
+    expect(screen.queryByLabelText('Autenticador')).toBeNull();
+
+    type(/Nova senha/, 'nova-senha-123');
+    type(/Repita a nova senha/, 'nova-senha-123');
+    fireEvent.click(screen.getByRole('button', { name: /Salvar nova senha/ }));
+
+    const select = await screen.findByLabelText<HTMLSelectElement>('Autenticador');
+    expect(Array.from(select.options, (o) => o.text.replace(/ \(.*\)$/, ''))).toEqual([
+      'Autenticador 1',
+      'Tablet',
+    ]);
+    expect(select.value).toBe('f-orig');
+    fireEvent.change(select, { target: { value: 'f-novo' } });
+    type(/Código de verificação/, '654321');
+    fireEvent.click(screen.getByRole('button', { name: /Salvar nova senha/ }));
+
+    await screen.findByText('Senha atualizada');
+    expect(fake.challengeAndVerify).toHaveBeenCalledExactlyOnceWith({
+      factorId: 'f-novo',
+      code: '654321',
+    });
   });
 });

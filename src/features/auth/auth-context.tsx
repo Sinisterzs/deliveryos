@@ -10,6 +10,7 @@ import {
 import type { Session, User } from '@supabase/supabase-js';
 import { getSupabaseClient } from '@/lib/supabase';
 import { mapAuthError } from '@/features/auth/auth-errors';
+import { labelFactors } from '@/features/auth/mfa-factors';
 import type { TenantRole } from '@/types/domain';
 
 const RECOVERY_STORAGE_KEY = 'deliveryos:password-recovery';
@@ -31,6 +32,9 @@ export interface MfaFactorSummary {
   id: string;
   status: string;
   friendly_name?: string;
+  createdAt?: string;
+  /** Nome escolhido ou "Autenticador N", pela ordem de criação. */
+  label: string;
 }
 
 interface AuthContextValue {
@@ -84,7 +88,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [memberships, setMemberships] = useState<TenantMembership[]>([]);
   const [aal, setAal] = useState<'aal1' | 'aal2' | null>(null);
-  const [mfaFactors, setMfaFactors] = useState<MfaFactorSummary[]>([]);
+  const [totpFactors, setTotpFactors] = useState<
+    Omit<MfaFactorSummary, 'label'>[]
+  >([]);
+  const mfaFactors = useMemo(
+    () => labelFactors(totpFactors, session?.user.user_metadata),
+    [totpFactors, session],
+  );
   const [isLoading, setIsLoading] = useState<boolean>(isConfigured);
   // Persistido na aba para o formulário sobreviver a um recarregamento.
   const [recoveryUserId, setRecoveryUserId] = useState<string | null>(() =>
@@ -107,16 +117,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setAal((aalRes.data.currentLevel as 'aal1' | 'aal2' | null) ?? null);
       }
       const totp = factorsRes.data?.totp ?? [];
-      setMfaFactors(
+      setTotpFactors(
         totp.map((f) => ({
           id: f.id,
           status: f.status,
           friendly_name: f.friendly_name ?? undefined,
+          createdAt: f.created_at,
         })),
       );
     } catch {
       setAal(null);
-      setMfaFactors([]);
+      setTotpFactors([]);
     }
   }, [supabase]);
 
@@ -247,7 +258,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setProfile(null);
     setMemberships([]);
     setAal(null);
-    setMfaFactors([]);
+    setTotpFactors([]);
   }, [supabase]);
 
   const hasTenantAccess = useCallback(

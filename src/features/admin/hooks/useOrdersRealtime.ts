@@ -10,6 +10,7 @@ export type OrdersConnectionState =
 
 export type SyncReason =
   | 'realtime_event'
+  | 'subscribed'
   | 'reconnected'
   | 'online'
   | 'visibility'
@@ -101,16 +102,25 @@ export function useOrdersRealtime({
           onSyncRef.current('realtime_event');
         },
       )
+      // Eventos só chegam depois desta confirmação do banco, posterior ao SUBSCRIBED.
+      .on('system', {}, (payload: { extension?: string; status?: string }) => {
+        if (disposed || payload.extension !== 'postgres_changes') return;
+        if (payload.status !== 'ok') {
+          wasDisconnectedRef.current = true;
+          setConnectionState('polling_fallback');
+          return;
+        }
+        setConnectionState('realtime');
+        const reason = wasDisconnectedRef.current ? 'reconnected' : 'subscribed';
+        wasDisconnectedRef.current = false;
+        // Busca o que foi gravado enquanto a inscrição não estava pronta.
+        onSyncRef.current(reason);
+      })
       .subscribe((status) => {
         if (disposed) return;
 
         if (status === 'SUBSCRIBED') {
           retryAttemptRef.current = 0;
-          setConnectionState('realtime');
-          if (wasDisconnectedRef.current) {
-            wasDisconnectedRef.current = false;
-            onSyncRef.current('reconnected');
-          }
           return;
         }
 

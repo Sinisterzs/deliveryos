@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { ShieldCheck } from 'lucide-react';
 import { getSupabaseClient } from '@/lib/supabase';
 import { useAuth } from '@/features/auth/auth-context';
+import { MfaFactorNames } from '@/features/auth/components/MfaFactorNames';
 import { useSuperAdminContext } from '@/features/superadmin/superadmin-context';
 
 export function SuperAdminSettingsPage() {
@@ -157,6 +158,8 @@ export function SuperAdminSettingsPage() {
             </div>
           </form>
         ) : null}
+
+        <MfaFactorNames inputClass={inputClass} mutedClass={mutedClass} />
       </div>
     </div>
   );

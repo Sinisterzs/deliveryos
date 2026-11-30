@@ -63,7 +63,7 @@ test.describe('Phase 8B — E2E Administrativo, Equipe, Pedidos e Responsividade
       page.getByRole('heading', { name: /Equipe e Permissões/i }),
     ).toBeVisible();
 
-    const testInviteEmail = `e2e-8b-${Date.now()}@exemplo.local`;
+    const testInviteEmail = `e2e-8b-${crypto.randomUUID()}@exemplo.local`;
     await page.getByLabel('E-mail do colaborador').fill(testInviteEmail);
     await page.getByRole('button', { name: /Gerar convite/i }).click();
 

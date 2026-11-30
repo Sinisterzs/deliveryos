@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AdminProvider, useAdminContext } from '@/features/admin/admin-context';
@@ -11,6 +11,7 @@ const fake = vi.hoisted(() => ({
   factors: [] as Array<{ id: string; status: string }>,
   isSuperadmin: true,
   memberships: [] as unknown[],
+  verify: vi.fn(() => Promise.resolve({ error: null })),
 }));
 
 vi.mock('@/lib/supabase', () => {
@@ -43,6 +44,7 @@ vi.mock('@/lib/supabase', () => {
         getAuthenticatorAssuranceLevel: () =>
           Promise.resolve({ data: { currentLevel: fake.aal } }),
         listFactors: () => Promise.resolve({ data: { totp: fake.factors } }),
+        challengeAndVerify: fake.verify,
       },
     },
   };
@@ -113,6 +115,34 @@ describe('SuperAdmin sem MFA no painel', () => {
     open('/superadmin');
     expect(await screen.findByLabelText('Código TOTP')).toBeTruthy();
     expect(screen.queryByText('visão geral')).toBeNull();
+  });
+
+  it('com dois fatores, verifica pelo autenticador escolhido', async () => {
+    fake.factors = [
+      { id: 'f-1', status: 'verified' },
+      { id: 'f-2', status: 'verified' },
+    ];
+    open('/superadmin');
+    fireEvent.change(await screen.findByLabelText('Autenticador'), {
+      target: { value: 'f-2' },
+    });
+    fireEvent.change(screen.getByLabelText('Código TOTP'), {
+      target: { value: '123456' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Confirmar acesso' }));
+    await waitFor(() =>
+      expect(fake.verify).toHaveBeenCalledWith({
+        factorId: 'f-2',
+        code: '123456',
+      }),
+    );
+  });
+
+  it('com um único fator, não pede para escolher', async () => {
+    fake.factors = [{ id: 'f-1', status: 'verified' }];
+    open('/superadmin');
+    await screen.findByLabelText('Código TOTP');
+    expect(screen.queryByLabelText('Autenticador')).toBeNull();
   });
 
   it('não abre estabelecimento alheio antes do código', async () => {

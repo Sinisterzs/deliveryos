@@ -93,7 +93,35 @@ Rollback: cada arquivo `0019` a `0023` descreve o seu no cabeçalho. Reverter a 
 
 ### Validação no Supabase de desenvolvimento (Fase 9A)
 
-**Resultado em 29/11/2026:** passos 1 a 6, 8 e 9 concluídos. O desenvolvimento está com `0001` a `0023`; funções, permissões de execução, políticas, gatilhos, colunas, restrições, índices e RLS conferem com as migrations, e os privilégios de tabela são iguais ou mais restritos. Integração: 32 aprovados e 5 da demonstração ignorados. E2E remotos: 9 de 9. As falhas encontradas na primeira execução eram dos testes (chaves de idempotência curtas e seletores ambíguos). Nenhuma linha anterior aos testes foi alterada; restaram registros imutáveis e usuários de teste bloqueados. As 25 sessões residuais de contas de teste antigas, todas bloqueadas, foram revogadas. **Pendentes:** passos 7 e 10. O desenvolvimento não tem conta ativa: a validação manual exige criar contas próprias, e a promoção a SuperAdmin exige autorização. O procedimento abaixo fica como registro.
+**Resultado em 29/11/2026:** passos 1 a 6, 8 e 9 concluídos. O desenvolvimento está com `0001` a `0023`; funções, permissões de execução, políticas, gatilhos, colunas, restrições, índices e RLS conferem com as migrations, e os privilégios de tabela são iguais ou mais restritos. Integração: 32 aprovados e 5 da demonstração ignorados. E2E remotos: 9 de 9. As falhas encontradas na primeira execução eram dos testes (chaves de idempotência curtas e seletores ambíguos). Nenhuma linha anterior aos testes foi alterada; restaram registros imutáveis e usuários de teste bloqueados. As 25 sessões residuais de contas de teste antigas, todas bloqueadas, foram revogadas. O procedimento abaixo fica como registro.
+
+**Validação manual (passos 7 e 10), 29/11/2026:** conta SuperAdmin própria criada e promovida com autorização; confirmação de e-mail conferida nas configurações públicas do Auth; Redirect URLs configuradas pelo responsável.
+
+| Verificação | Situação |
+| --- | --- |
+| SuperAdmin sem fator vai para Configurações; MFA TOTP ativado; novo login pede o código | Aprovado (relato do responsável; fator verificado e sessão `aal2` conferidos no banco) |
+| Criação do estabelecimento `manual9a` com MFA | Aprovado, com pendências em [KNOWN_LIMITATIONS.md](./KNOWN_LIMITATIONS.md) |
+| Aceite do convite por conta criada no painel, com confirmação automática | Aprovado: um único vínculo `owner` ativo, convite `accepted` dentro do prazo, auditoria `invite.accepted` |
+| Proprietário em `/superadmin` (acesso restrito), em outra loja (acesso negado) e reutilização do convite | Aprovado (relato do responsável) |
+| RLS do proprietário (sessão simulada, transações desfeitas) | Aprovado: nenhuma linha alheia em equipe, assinaturas, cupons, auditoria, cobrança e perfis; nas tabelas públicas de catálogo vê o mesmo que um visitante; escritas em outras lojas, autopromoção e liberação de pedidos recusadas |
+| Cadastro do convidado com confirmação de e-mail real | Pendente: o envio embutido do Supabase só entrega à equipe da organização |
+| Recuperação de senha do SuperAdmin, com MFA | Aprovado (relato do responsável): e-mail e redirecionamento corretos, código MFA exigido, senha atual recusada como nova, senha anterior invalidada, novo login com MFA e link sem reutilização. No banco: senha alterada, mesmo fator TOTP verificado e somente uma sessão `aal2` posterior à troca |
+| Recuperação de senha de conta sem MFA | Pendente: o envio embutido do Supabase só entrega à equipe da organização |
+| Falha de requisição na Central e no Histórico | Aprovado no Firefox (relato do responsável): falha detectada e recuperação sem recarregar a página |
+| Navegador em modo Offline | Aprovado no Firefox (relato do responsável): desconexão indicada de imediato e reconexão automática |
+| Pedido em tempo real em `manual9a`, liberado com autorização pela ação `enable_orders` na sessão MFA do SuperAdmin | Aprovado: chegada automática e alerta sonoro na Central, acompanhamento atualizado sozinho e Histórico (relato do responsável). No banco: pedido #1 `delivered`, versão 5, valores conferem, cinco registros de status e auditoria. Pagamento **não** confirmado |
+| Bloqueio de `manual9a` após o teste | Aprovado: `accepting_orders = false`, auditoria `tenant.disable_orders` na sessão MFA do SuperAdmin e nenhuma loja liberada. Teste manual encerrado |
+| Segundo fator TOTP do SuperAdmin e nomes personalizados | Aprovado pelo responsável: os dois fatores funcionam no login, com nomes salvos. No banco: dois fatores verificados |
+
+Não havia pedidos nem convites de outras lojas para testar essas tabelas na sessão simulada; o isolamento de pedidos entre lojas é coberto pela integração remota.
+
+Suítes remotas repetidas em 29/11/2026, após a correção da limpeza: integração 32/32 (5 testes da demonstração ignorados); E2E 8/9, com falha no `phase5-admin` (pedido não apareceu na Central em 12 s; passou ao ser repetido isoladamente; item F10 do plano). Conferência no banco: nenhuma linha anterior alterada ou removida; 11 usuários descartáveis restantes, todos bloqueados, sem privilégio, sessão ou vínculo ativo. Restam registros imutáveis de auditoria e cobrança.
+
+Validação da correção de tempo real, na mesma data: integração 32/32 (5 testes da demonstração ignorados), E2E remotos 10/10, `phase9-realtime` 10/10 e `phase5-admin` 10/10, sem retries. Conferência no banco: nenhuma linha anterior alterada ou removida; 22 usuários descartáveis restantes, todos bloqueados, sem privilégio, sessão ou vínculo ativo; lojas anteriores sem recebimento de pedidos. Restam registros imutáveis de auditoria e cobrança.
+
+Pendências e plano de correção: [PLANO_CORRECOES_9A.md](./PLANO_CORRECOES_9A.md).
+
+**Demonstração, 29/11/2026:** única alteração autorizada: neutralização de um SuperAdmin temporário deixado por teste antigo (item S0 do plano). Nenhuma migration aplicada. A presença da `0019` a `0023` não foi confirmada, porque a senha do banco configurada foi recusada.
 
 > **Atenção:** os passos 5 em diante alteram o projeto de desenvolvimento e exigem autorização. A `0018` **substitui tokens de convite em texto puro por hash** e expira convites pendentes duplicados; em 29/11/2026 o desenvolvimento não tinha convites.
 

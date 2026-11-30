@@ -10,6 +10,7 @@ import {
   authInputClass,
   authLinkButtonClass,
 } from '@/features/auth/components/AuthCard';
+import { MfaFactorSelect } from '@/features/auth/components/MfaFactorSelect';
 
 export function ResetPasswordPage() {
   const supabase = getSupabaseClient();
@@ -31,7 +32,10 @@ export function ResetPasswordPage() {
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
-  const totpFactor = mfaFactors.find((f) => f.status === 'verified');
+  const [factorId, setFactorId] = useState('');
+  const verifiedFactors = mfaFactors.filter((f) => f.status === 'verified');
+  const totpFactor =
+    verifiedFactors.find((f) => f.id === factorId) ?? verifiedFactors[0];
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -153,6 +157,14 @@ export function ResetPasswordPage() {
             className={authInputClass}
           />
         </label>
+        {needsMfa && totpFactor ? (
+          <MfaFactorSelect
+            factors={verifiedFactors}
+            value={totpFactor.id}
+            onChange={setFactorId}
+            className={authInputClass}
+          />
+        ) : null}
         {needsMfa ? (
           <label className="block text-xs font-medium text-[#A3A3A3]">
             Código de verificação (6 dígitos)

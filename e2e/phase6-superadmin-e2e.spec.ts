@@ -10,7 +10,7 @@ import { login } from './support';
 test.describe.configure({ mode: 'serial' });
 
 test.describe('Phase 6 — SuperAdmin E2E & Onboarding Completo', () => {
-  const suffix = Date.now().toString(36);
+  const suffix = crypto.randomUUID().slice(0, 8);
   const demoSlug = `it-onb-${suffix}`;
   const demoName = `E2E Onboarding ${suffix}`;
   const ownerEmail = `it-owner-${suffix}@exemplo.local`;
@@ -29,14 +29,17 @@ test.describe('Phase 6 — SuperAdmin E2E & Onboarding Completo', () => {
 
   test.afterAll(async () => {
     if (!ctx) return;
-    // Criado pela interface: localizado pelo slug mesmo se o teste falhar no meio.
-    const { data } = await ctx.admin
-      .from('tenants')
-      .select('id')
-      .eq('slug', demoSlug)
-      .maybeSingle();
-    if (data) ctx.trackTenant(data.id);
-    await ctx.cleanup();
+    try {
+      // Criado pela interface: localizado pelo slug mesmo se o teste falhar no meio.
+      const { data } = await ctx.admin
+        .from('tenants')
+        .select('id')
+        .eq('slug', demoSlug)
+        .maybeSingle();
+      if (data) ctx.trackTenant(data.id);
+    } finally {
+      await ctx.cleanup();
+    }
   });
 
   test('completes SuperAdmin MFA setup, 6-step onboarding, finance, audit, and captures 7 screenshots', async ({

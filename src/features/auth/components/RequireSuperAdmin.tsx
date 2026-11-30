@@ -3,6 +3,7 @@ import { Navigate, useLocation } from 'react-router-dom';
 import { ShieldAlert, ShieldCheck } from 'lucide-react';
 import { getSupabaseClient } from '@/lib/supabase';
 import { useAuth } from '@/features/auth/auth-context';
+import { MfaFactorSelect } from '@/features/auth/components/MfaFactorSelect';
 
 const MFA_SETUP_PATH = '/superadmin/configuracoes';
 
@@ -13,6 +14,7 @@ export function RequireSuperAdmin({ children }: { children: ReactNode }) {
   const [code, setCode] = useState('');
   const [verifying, setVerifying] = useState(false);
   const [mfaError, setMfaError] = useState<string | null>(null);
+  const [factorId, setFactorId] = useState('');
 
   if (isLoading) {
     return (
@@ -41,7 +43,9 @@ export function RequireSuperAdmin({ children }: { children: ReactNode }) {
     );
   }
 
-  const verifiedFactor = mfaFactors.find((f) => f.status === 'verified');
+  const verifiedFactors = mfaFactors.filter((f) => f.status === 'verified');
+  const verifiedFactor =
+    verifiedFactors.find((f) => f.id === factorId) ?? verifiedFactors[0];
 
   if (verifiedFactor && aal !== 'aal2') {
     const handleVerifyMfa = async (e: FormEvent) => {
@@ -92,6 +96,13 @@ export function RequireSuperAdmin({ children }: { children: ReactNode }) {
               {mfaError}
             </div>
           ) : null}
+
+          <MfaFactorSelect
+            factors={verifiedFactors}
+            value={verifiedFactor.id}
+            onChange={setFactorId}
+            className="mt-1.5 w-full rounded-lg border border-slate-700 bg-[#0B1120] px-3 py-2.5 text-sm text-white focus:border-indigo-500 focus:outline-none"
+          />
 
           <label className="mt-4 block text-xs font-medium text-slate-300">
             Código TOTP
