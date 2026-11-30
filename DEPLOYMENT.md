@@ -124,6 +124,8 @@ Pendências e plano de correção: [PLANO_CORRECOES_9A.md](./PLANO_CORRECOES_9A.
 
 **Demonstração, 29/11/2026:** única alteração autorizada: neutralização de um SuperAdmin temporário deixado por teste antigo (item S0 do plano). Nenhuma migration aplicada. Após a correção da senha local, uma conferência somente leitura mostrou histórico em `0018`, esquema sem a `0019`, a `0021`, a `0022` e a `0023` (o efeito da `0020` já está presente), nenhuma sessão na conta neutralizada, sessões antigas abertas no SuperAdmin e no operador, nenhum pedido e nenhuma loja recebendo pedidos. Em seguida, com autorização: backup com restauração testada, revogação dessas sessões e dry-run listando somente `0019` a `0023`. Frontend publicado e ordem de atualização em [PLANO_ATUALIZACAO_DEMO.md](./PLANO_ATUALIZACAO_DEMO.md).
 
+**Demonstração, 30/11/2026:** publicado o commit `f522e56` e aplicadas `0019` a `0023`, com o resultado registrado em [PLANO_ATUALIZACAO_DEMO.md](./PLANO_ATUALIZACAO_DEMO.md).
+
 > **Atenção:** os passos 5 em diante alteram o projeto de desenvolvimento e exigem autorização. A `0018` **substitui tokens de convite em texto puro por hash** e expira convites pendentes duplicados; em 29/11/2026 o desenvolvimento não tinha convites.
 
 > **Atenção:** no Supabase CLI 3.x os comandos `db` e `migration` usam o banco **local** por padrão; o projeto vinculado exige `--remote`. Com `--remote` e **sem a senha do banco**, o CLI cria um papel temporário no projeto e pode remover bloqueios de rede, inclusive em `migration list` e `--dry-run`.

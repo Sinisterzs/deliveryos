@@ -1,6 +1,25 @@
 # Plano de atualização coordenada — demonstração
 
-Preparado em 29/11/2026. Alvos: Supabase `avukyvswquwluxuzogrg` e `https://deliveryos.pages.dev` (Cloudflare Pages). **Nada deste plano foi aplicado.** Aplicar migrations, publicar o frontend e reverter exigem autorização específica. As duas lojas permanecem sem receber pedidos.
+Preparado em 29/11/2026 e **executado em 30/11/2026**, com autorização, somente na demonstração. Alvos: Supabase `avukyvswquwluxuzogrg` e `https://deliveryos.pages.dev` (Cloudflare Pages). Reverter exige autorização específica. As duas lojas permanecem sem receber pedidos.
+
+## Execução em 30/11/2026
+
+| Passo | Resultado |
+| --- | --- |
+| Backup antes das migrations | `backups/demo-pre-0019-20261130-0907.dump`, SHA-256 `D7B59520434A2F563E52C303369EBEACEEE48660609AEB43B3DECA972CF66EFD`; restauração e ensaio aprovados |
+| Rollback gerado | `backups/demo-rollback-0019-0023-20261130-0907.sql`, SHA-256 `1733CAD796F79B9F0D956B3654204D9AA9ECF270D3258BA070A01CA73767E4BB`. Não executado |
+| Publicação | Implantação `9470d49b`, commit `f522e56`, enviada pelo Wrangler. Sem push; login encerrado ao final. Destino de rollback: `48c731db` (`88cdfea`) |
+| Site antes das migrations | Arquivos iguais aos compilados; vitrine, proprietário e operador sem erros; MFA confirmado pelo responsável com os dois fatores |
+| Migrations | `0019` a `0023` aplicadas; histórico com 23 registros |
+| Esquema | Sem diferenças em relação ao catálogo do desenvolvimento (791 objetos) |
+| Acesso | 27 tabelas com RLS; `anon` e `authenticated` sem escrita nas tabelas de pedidos e auditoria; `anon` não executa as RPCs de SuperAdmin |
+| MFA | Com `aal1`, o SuperAdmin vê somente o próprio perfil e os dados públicos, não altera dados e as RPCs privilegiadas recusam; com `aal2` (simulado em transação desfeita), o acesso volta |
+| Painel SuperAdmin | Conferido pelo responsável no site publicado, já com a `0023`: acesso com MFA e páginas sem erros. Ao final, nenhuma sessão aberta |
+| Dados | Nenhuma linha alterada pelas migrations ou pelas verificações |
+
+Não verificado: criação de estabelecimento com link do proprietário, operações de pedido (não há pedidos na demonstração) e a troca automática do service worker antigo no site publicado.
+
+As seções abaixo registram o estado e o plano anteriores à execução.
 
 ## Estado conferido
 
@@ -35,7 +54,7 @@ Por isso a ordem é **frontend primeiro, migrations em seguida**.
 
 1. No painel do Cloudflare, em **Deployments**, anotar a implantação do `88cdfea`: é o destino do rollback.
 2. Em **Settings > Build > Branch control**, conferir que a branch de pré-visualização está em **None** antes de qualquer push.
-3. **Ativar o MFA** do SuperAdmin da demonstração, com dois fatores e nomes, pelo frontend local ligado somente à demonstração. Fazer antes das migrations evita um intervalo em que qualquer pessoa com a senha possa cadastrar o primeiro fator já sob a `0023`.
+3. **MFA do SuperAdmin:** concluído em 30/11/2026, pelo frontend local ligado somente à demonstração. Dois fatores verificados e nomeados (`Principal DEMO` e `Reserva DEMO`), ambos usados depois do cadastro; nenhuma sessão aberta ao final. Confirmado no banco.
 
 Com o MFA ativo, o site publicado (`88cdfea`) passa a exigir o código no SuperAdmin e usa o primeiro fator devolvido pelo Auth, sem opção de escolha. Se um código for recusado nele, usar o do outro autenticador.
 

@@ -5,7 +5,7 @@
 3. **SEO em SPA:** metadados dinâmicos são atualizados via JavaScript no cliente (`useDocumentMeta`); crawlers que não executam JS verão os metadados base de `index.html`.
 4. **Jurídico:** `/privacidade` e `/termos` são modelos técnicos editáveis que exigem revisão jurídica antes do lançamento comercial.
 5. **Alerta de pedidos:** som e aviso funcionam somente com a Central de Pedidos aberta.
-6. **Correções de segurança pendentes fora do desenvolvimento:** a `0022` e a `0023` estão aplicadas somente no desenvolvimento (29/11/2026). Em bancos sem elas, membros alteram pedidos pela API, SuperAdmin sem MFA opera dados de qualquer estabelecimento e as RPCs de pedido aceitam chamadas sem versão.
+6. **Bancos sem a `0022` e a `0023`:** desenvolvimento e demonstração já as têm (29 e 30/11/2026). Em bancos sem elas, membros alteram pedidos pela API, SuperAdmin sem MFA opera dados de qualquer estabelecimento e as RPCs de pedido aceitam chamadas sem versão.
 7. **Privilégios padrão:** as tabelas fora de pedidos e auditoria mantêm os privilégios amplos de `anon` e `authenticated`; a proteção delas depende somente da RLS.
 8. **Antiabuso:** o limite de criação de pedidos é por telefone; trocar o número o contorna.
 9. **Exclusão de estabelecimento:** pelo painel use arquivar. A exclusão definitiva só é possível com a chave `service_role`, porque os registros de auditoria são imutáveis.
