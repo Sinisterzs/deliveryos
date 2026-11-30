@@ -8,7 +8,7 @@ Preparado em 29/11/2026 e **executado em 30/11/2026**, com autorização, soment
 | --- | --- |
 | Backup antes das migrations | `backups/demo-pre-0019-20261130-0907.dump`, SHA-256 `D7B59520434A2F563E52C303369EBEACEEE48660609AEB43B3DECA972CF66EFD`; restauração e ensaio aprovados |
 | Rollback gerado | `backups/demo-rollback-0019-0023-20261130-0907.sql`, SHA-256 `1733CAD796F79B9F0D956B3654204D9AA9ECF270D3258BA070A01CA73767E4BB`. Não executado |
-| Publicação | Implantação `9470d49b`, commit `f522e56`, enviada pelo Wrangler. Sem push; login encerrado ao final. Destino de rollback: `48c731db` (`88cdfea`) |
+| Publicação | Implantação `9470d49b`, commit `f522e56`, enviada pelo Wrangler. Sem push; login encerrado ao final. Destino de rollback previsto: `48c731db` (`88cdfea`), válido somente antes das migrations; com a `0023`, é incompatível |
 | Site antes das migrations | Arquivos iguais aos compilados; vitrine, proprietário e operador sem erros; MFA confirmado pelo responsável com os dois fatores |
 | Migrations | `0019` a `0023` aplicadas; histórico com 23 registros |
 | Esquema | Sem diferenças em relação ao catálogo do desenvolvimento (791 objetos) |
@@ -18,6 +18,8 @@ Preparado em 29/11/2026 e **executado em 30/11/2026**, com autorização, soment
 | Dados | Nenhuma linha alterada pelas migrations ou pelas verificações |
 
 Não verificado: criação de estabelecimento com link do proprietário, operações de pedido (não há pedidos na demonstração) e a troca automática do service worker antigo no site publicado.
+
+Atualização posterior, na mesma data: a `main` recebeu o código publicado pelo PR #1 ([PLANO_INTEGRACAO_MAIN.md](./PLANO_INTEGRACAO_MAIN.md)). As implantações automáticas continuam pausadas.
 
 As seções abaixo registram o estado e o plano anteriores à execução.
 
@@ -52,6 +54,8 @@ Por isso a ordem é **frontend primeiro, migrations em seguida**.
 
 ## Antes da janela
 
+> **Registro histórico:** os passos desta seção e de **Janela de atualização** foram executados ou superados em 30/11/2026. Não repetir. Nelas, "`main`" significa o `88cdfea`, anterior ao PR #1.
+
 1. No painel do Cloudflare, em **Deployments**, anotar a implantação do `88cdfea`: é o destino do rollback.
 2. Em **Settings > Build > Branch control**, conferir que a branch de pré-visualização está em **None** antes de qualquer push.
 3. **MFA do SuperAdmin:** concluído em 30/11/2026, pelo frontend local ligado somente à demonstração. Dois fatores verificados e nomeados (`Principal DEMO` e `Reserva DEMO`), ambos usados depois do cadastro; nenhuma sessão aberta ao final. Confirmado no banco.
@@ -75,6 +79,8 @@ Depois da publicação, a `main` no GitHub continua no `88cdfea`. Manter as impl
 Os testes automatizados da demonstração criam contas e estabelecimentos temporários; executá-los exige autorização própria.
 
 ## Rollback
+
+> **Atenção:** tabela preparada antes da execução. "`main`" e "implantação anotada" significam o `88cdfea` e a `48c731db`, **incompatíveis com a `0023`**. Não voltar a elas sem antes reverter o banco, com autorização específica. O destino de rollback conhecido do frontend, compatível com a `0023`, é a `9470d49b`; se o esquema mudar, verificar novamente a compatibilidade. Reverter as migrations `0022` ou `0023` **reabre vulnerabilidades** e não é o procedimento recomendado para recuperar o frontend.
 
 Parar na primeira divergência. Nenhum rollback é automático.
 

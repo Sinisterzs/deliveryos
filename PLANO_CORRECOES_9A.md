@@ -59,7 +59,7 @@ Concluído em 29/11/2026: `manual9a` bloqueada pela sessão MFA do SuperAdmin (a
 
 ## Produção e operação
 
-Seguem abertos em [PRODUCTION_CHECKLIST.md](./PRODUCTION_CHECKLIST.md) e [KNOWN_LIMITATIONS.md](./KNOWN_LIMITATIONS.md): projeto de produção, backup automático e restauração testada, monitoramento de erros, CI, domínio e Redirect URLs, revisão jurídica e dados comerciais. A `main` continua no `88cdfea`, incompatível com a `0023`, até a integração descrita em [PLANO_INTEGRACAO_MAIN.md](./PLANO_INTEGRACAO_MAIN.md).
+Seguem abertos em [PRODUCTION_CHECKLIST.md](./PRODUCTION_CHECKLIST.md) e [KNOWN_LIMITATIONS.md](./KNOWN_LIMITATIONS.md): projeto de produção, backup automático e restauração testada, monitoramento de erros, CI, domínio e Redirect URLs, revisão jurídica e dados comerciais. A `main` recebeu o código publicado em 30/11/2026 (ver abaixo).
 
 Resíduos aceitos no desenvolvimento: usuários de teste bloqueados, registros imutáveis de auditoria e cobrança, e a loja `manual9a` com o pedido #1. Na demonstração, a conta temporária bloqueada `42c5cf2d…` conserva um fator TOTP.
 
@@ -78,6 +78,18 @@ Validações pendentes, que não foram executadas:
 | Perda de um fator MFA: remover o perdido e cadastrar outro | Os dois fatores entram; a substituição não foi exercitada | lote 7 |
 | Rollback do banco e recuperação de falha de migration em um projeto Supabase | Ensaiados somente em PostgreSQL local | lote 7 |
 | Cadastro com confirmação e recuperação de senha com e-mail real | Sem SMTP próprio | lote 4 |
+
+## Integração à `main`
+
+Concluída em 30/11/2026: build em Linux aprovado (Ubuntu 22.04.5, Node 22.16.0, npm 10.9.2; 52 arquivos comparados, 0 diferenças), push e PR #1 integrado pelo merge commit `ce5898359ca99f5bdd7d01073f499c1e35b158dc`. Após o merge, o responsável conferiu no Cloudflare a pausa das implantações automáticas, o evento do `ce58983` ignorado e a implantação `9470d49b` preservada. Detalhes em [PLANO_INTEGRACAO_MAIN.md](./PLANO_INTEGRACAO_MAIN.md).
+
+Continuam abertos:
+
+| Pendência | Quando |
+| --- | --- |
+| Build nativo do Cloudflare a partir da `main`, não validado; implantações automáticas pausadas | com autorização própria (passo 7 do plano de integração) |
+| Integração dos projetos Supabase com o GitHub, não reconferida nos painéis após o merge | antes de qualquer novo merge na `main` |
+| S8 (P1): separação entre credenciais pessoais e de testes | lote 7; pode ser antecipado |
 
 ## Plano de correção
 

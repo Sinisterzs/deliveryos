@@ -42,18 +42,22 @@
 
 ### Fase 8B.1 — Correções de Retomada *(Validada localmente)*
 - Onboarding com link de convite (`0019`), aceite de convite, recuperação de senha, erros na Central de Pedidos e testes isolados de banco e concorrência.
-- Pendente: aplicar migrations nos ambientes remotos e validar com Supabase real.
+- Pendente na época: aplicar migrations nos ambientes remotos e validar com Supabase real.
 
 ### Fase 8B.2 — Estabilização antes da integração remota *(Validada localmente)*
 - Privilégios de SuperAdmin (`0020`), exclusão de estabelecimento (`0021`), erros no Histórico de Pedidos, integração com tenants descartáveis e dependências atualizadas.
 
 ### Fase 8B.3 — Integridade dos Pedidos *(Validada localmente)*
 - Escrita de pedidos somente por RPC (`0022`), testes de segurança por papel, ações no Histórico de Pedidos e E2E remotos isolados.
-- Pendente: aplicar a `0022` e executar integração e E2E remotos.
+- Pendente na época: aplicar a `0022` e executar integração e E2E remotos.
 
 ### Fase 8B.4 — MFA e Regras de Pedido *(Validada localmente)*
 - MFA em todo privilégio de SuperAdmin, versão obrigatória e status compatível com entrega ou retirada (`0023`).
-- Pendente: aplicar a `0023` junto com o frontend atual e validar em Supabase real.
+- Pendente na época: aplicar a `0023` junto com o frontend atual e validar em Supabase real.
+
+### Situação em 30/11/2026
+- Migrations até a `0023` em desenvolvimento e demonstração; integração e E2E remotos executados no desenvolvimento; frontend publicado na demonstração e código integrado à `main` (PR #1).
+- Validações e correções pendentes: [PLANO_CORRECOES_9A.md](./PLANO_CORRECOES_9A.md).
 
 ---
 

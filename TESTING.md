@@ -59,4 +59,4 @@ Remove-Item Env:ALLOW_REMOTE_INTEGRATION
 - `phase6` cadastra um estabelecimento pela interface, cria um SuperAdmin temporário com MFA e deixa registros de auditoria.
 - `demo-env` e `user-journey-demo` exigem também `RUN_DEMO_E2E=true` e um servidor ligado à demonstração, iniciado à parte, em `DEMO_E2E_BASE_URL` (padrões `5174` e `4175`). Entram com as contas demo; a única escrita é um usuário descartável, apagado ao final.
 - Capturas de tela ficam em `screenshots/`.
-- **Última execução (29/11/2026, desenvolvimento):** 9 de 9 specs remotas aprovadas. As specs da demonstração não foram executadas.
+- **Última execução (29/11/2026, desenvolvimento):** 10 de 10 specs remotas aprovadas, com o código do `d6a4158`, anterior à correção do service worker. As specs da demonstração não foram executadas.

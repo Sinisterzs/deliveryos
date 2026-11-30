@@ -1,6 +1,25 @@
 # Plano de integração da `feat/phase8b1-reliability` à `main`
 
-Verificado em 30/11/2026 sobre o commit `321bda2`. **Nenhum push, merge ou deploy foi feito.** Cada um exige autorização própria. As implantações automáticas do Cloudflare permanecem pausadas.
+Preparado em 30/11/2026 sobre o commit `321bda2`. **Integração concluída em 30/11/2026** (passos 1 a 6): o PR #1 foi integrado por merge commit. O passo 7 continua pendente e exige autorização própria. As implantações automáticas do Cloudflare permanecem pausadas.
+
+## Execução em 30/11/2026
+
+| Item | Resultado |
+| --- | --- |
+| Documentos pendentes | Commits `3e5b70f` e `1f9a79b`; somente documentos |
+| Build em Linux | Aprovado sobre o `1f9a79b`: Ubuntu 22.04.5, Node 22.16.0, npm 10.9.2, com script executado pelo responsável em distribuição temporária do WSL, com SHA-256 dos downloads conferido. `npm ci` e build concluídos; 54 arquivos gerados, 52 comparados com o site publicado (`_headers` e `_redirects` não são servidos), 0 diferenças, textos sem considerar fim de linha. Ambiente temporário removido |
+| Push | Concluído pelo responsável; branch remota no `1f9a79b` |
+| Pull request | [#1](https://github.com/Sinisterzs/deliveryos/pull/1): 10 commits e 102 arquivos (52 novos, 49 modificados, 1 removido), sem conflitos e sem auto-merge. Nenhuma verificação concluída no GitHub; a suíte do Cloudflare ficou em fila, sem execuções |
+| Merge | 30/11/2026 às 14:00:42 UTC, com merge commit `ce5898359ca99f5bdd7d01073f499c1e35b158dc`; pais `88cdfeaaff62edc94c0b6bcb3116610902e2889a` e `1f9a79b9edf73e82cfe3d978b1222fcea6c9639b` |
+| Conteúdo | Árvore da `main` igual à do `1f9a79b`; `f522e56` presente no histórico; branch `feat/phase8b1-reliability` preservada |
+| GitHub após o merge | Nenhum registro de implantação; a suíte do Cloudflare no merge commit estava em fila, sem execuções, na última consulta |
+| Site após o merge (somente leitura) | 52 arquivos com bytes iguais aos do pacote enviado pelo Wrangler, antes e depois do merge; implantação `9470d49b` servindo o mesmo conteúdo |
+| Cloudflare após o merge | Conferido pelo responsável no painel: implantação automática pausada, evento do `ce58983` ignorado e implantação `9470d49b` preservada |
+| Supabase após o merge | Integração com o GitHub **não reconferida** nos painéis. A conferência do responsável antes do merge indicava os dois projetos desconectados. Os bancos não foram acessados |
+
+**Pendente:** o build nativo do Cloudflare a partir da `main` não foi validado (passo 7). O S8 continua aberto como P1 ([PLANO_CORRECOES_9A.md](./PLANO_CORRECOES_9A.md)); a proibição de executar `scripts/provision-demo-accounts.mjs` segue valendo.
+
+As seções **Situação conferida** a **Compatibilidade com a demonstração publicada** registram a análise anterior ao push, sobre o `321bda2`.
 
 ## Situação conferida
 
@@ -62,7 +81,7 @@ Não verificado em 30/11/2026: o build em Linux. A branch muda dependências de 
 
 ## Passos
 
-Parar na primeira divergência.
+Passos 1 a 6 concluídos em 30/11/2026; o 7 está pendente. Parar na primeira divergência.
 
 | # | Passo | Conferência | Autorização |
 | --- | --- | --- | --- |
@@ -72,7 +91,7 @@ Parar na primeira divergência.
 | 4 | `git push -u origin feat/phase8b1-reliability` | Nenhuma implantação nova no Cloudflare | push |
 | 5 | Abrir pull request para a `main` e revisar | Mesmos commits e arquivos; sem conflito | pull request |
 | 6 | Merge com **Create a merge commit** (sem squash nem rebase, para preservar o `f522e56` citado nos documentos e na implantação) | Árvore da `main` igual à da branch; nenhuma implantação nova; produção segue na `9470d49b` | merge |
-| 7 | Reativar as implantações automáticas e gerar um build pelo Cloudflare | Variáveis do painel conferidas antes; arquivos publicados iguais aos atuais; `sw.js` com cache `v3`; vitrine e logins | deploy |
+| 7 | Reativar as implantações automáticas e gerar um build pelo Cloudflare | Variáveis do painel conferidas antes; arquivos publicados iguais aos atuais, sem considerar fim de linha (o pacote atual foi gerado no Windows); `sw.js` com cache `v3`; vitrine e logins | deploy |
 
 O passo 7 é uma decisão separada e pode ficar para depois: até lá, a demonstração continua servida pela implantação `9470d49b`. Confirmar no painel se a reativação sozinha dispara um build; isso não foi verificado.
 
@@ -80,8 +99,8 @@ O passo 7 é uma decisão separada e pode ficar para depois: até lá, a demonst
 
 | Situação | Ação |
 | --- | --- |
-| Problema antes do merge | Fechar o pull request. Produção e banco não mudam |
-| Problema depois do merge, com deploy pausado | `git revert -m 1 <merge>` por pull request, com autorização. Produção não muda |
-| Build do Cloudflare com defeito (passo 7) | **Rollback to this deployment** na `9470d49b` e pausar novamente |
+| Problema antes do merge (situação superada) | Fechar o pull request. Produção e banco não mudam |
+| Problema depois do merge, com deploy pausado | `git revert -m 1 ce5898359ca99f5bdd7d01073f499c1e35b158dc` por pull request, com autorização. Produção não muda enquanto a pausa for mantida |
+| Build do Cloudflare com defeito (passo 7) | Com o banco na `0023`, **Rollback to this deployment** na `9470d49b` e pausar novamente. Se o esquema tiver mudado, verificar antes a compatibilidade |
 
 **Não voltar à `48c731db` nem publicar o `88cdfea` com o banco na `0023`:** essa versão é incompatível. Voltar a ela exige antes o rollback do banco, que reabre vulnerabilidades e depende de autorização específica. Um revert na `main` seguido de build publicaria essa mesma versão.

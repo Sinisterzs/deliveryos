@@ -12,6 +12,8 @@
 10. **Operação:** sem monitoramento de erros e sem CI. Vencimento de assinatura é controlado manualmente.
 11. **Telas administrativas:** apenas a Central e o Histórico de Pedidos tiveram o tratamento de falha de consulta revisado.
 12. **Recuperação do SuperAdmin:** não há códigos de recuperação. Cadastre um segundo fator TOTP em outro aparelho. O nome do autenticador fica em metadados editáveis pelo próprio usuário e serve somente para exibição.
+13. **Publicação manual:** a demonstração é servida por uma implantação enviada pelo Wrangler (`9470d49b`). Com as implantações automáticas pausadas, merge na `main` não publica; o build nativo do Cloudflare não foi validado.
+14. **Credenciais de teste (S8, P1, aberto):** acessos administrativos pessoais e de teste estão misturados em arquivos locais. Não executar `scripts/provision-demo-accounts.mjs` até a resolução.
 
 ## Pendências da validação manual (29/11/2026, desenvolvimento)
 

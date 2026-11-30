@@ -43,3 +43,8 @@
 - Frontend: SuperAdmin sem AAL2 é levado ao cadastro ou à verificação do MFA; na própria loja age como lojista.
 - Cobertura: `src/test/db/mfa-order-guards.test.ts` e `src/test/phase8b4-mfa-gate.test.tsx`.
 - **Aberto:** privilégios padrão nas demais tabelas. Ver `KNOWN_LIMITATIONS.md`.
+
+## 7. Situação em 30/11/2026
+- As correções das seções 3 a 6 estão aplicadas em desenvolvimento (29/11/2026) e demonstração (30/11/2026), inclusive a revogação pendente do item de funções `SECURITY DEFINER` da seção 2 (`0020`). Não há ambiente de produção.
+- Código integrado à `main` pelo PR #1.
+- **Aberto (S8, P1):** credenciais administrativas pessoais e de teste em arquivos locais. Demais itens em [PLANO_CORRECOES_9A.md](./PLANO_CORRECOES_9A.md).
