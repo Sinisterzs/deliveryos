@@ -1,6 +1,6 @@
 # Pendências e plano de correção — Fase 9A
 
-Consolidado em 29/11/2026, após a validação no Supabase de desenvolvimento. Lote 0 concluído; lote 1 em andamento. Cada lote exige autorização; alterações em ambientes remotos, push e deploy exigem autorização própria.
+Consolidado em 29/11/2026, após a validação no Supabase de desenvolvimento. Lotes 0 e 1 concluídos (o 1 em 30/11/2026, com validações pendentes registradas abaixo). Cada lote exige autorização; alterações em ambientes remotos, push e deploy exigem autorização própria.
 
 Origem da causa: **confirmada** (banco ou teste), **código** (leitura do código, sem reprodução) ou **a investigar**.
 
@@ -22,6 +22,7 @@ Concluído em 29/11/2026: `manual9a` bloqueada pela sessão MFA do SuperAdmin (a
 | S5 | P2 | `audit_logs` é imutável e guarda nome e e-mail do proprietário no registro do onboarding; revisar frente à LGPD | confirmada |
 | S6 | P2 | Tabelas fora de pedidos e auditoria mantêm privilégios amplos de `anon` e `authenticated`; a proteção depende somente da RLS | registro anterior |
 | S7 | P2 | O limite de criação de pedidos é por telefone; trocar o número o contorna | registro anterior |
+| S8 | P1 | Credenciais administrativas pessoais e de teste misturadas em arquivos `.env` locais, em texto puro. `.env.demo.local` guarda e-mail e senha do único SuperAdmin da demonstração, usado pelo responsável, a chave `service_role` e a conexão do banco com senha; `.env.test.local`, a `service_role` do desenvolvimento; `.env.devdb.local`, a senha do banco. No repositório, só `scripts/provision-demo-accounts.mjs` lê `DEMO_SUPERADMIN_*`, e ele redefine a senha dessa conta e concede o privilégio | código e nomes das variáveis |
 
 ## Funcionais
 
@@ -58,11 +59,25 @@ Concluído em 29/11/2026: `manual9a` bloqueada pela sessão MFA do SuperAdmin (a
 
 ## Produção e operação
 
-Seguem abertos em [PRODUCTION_CHECKLIST.md](./PRODUCTION_CHECKLIST.md) e [KNOWN_LIMITATIONS.md](./KNOWN_LIMITATIONS.md): projeto de produção, publicação do frontend atual junto com a `0023` (a `main` é incompatível), backup automático e restauração testada, monitoramento de erros, CI, domínio e Redirect URLs, revisão jurídica e dados comerciais.
+Seguem abertos em [PRODUCTION_CHECKLIST.md](./PRODUCTION_CHECKLIST.md) e [KNOWN_LIMITATIONS.md](./KNOWN_LIMITATIONS.md): projeto de produção, backup automático e restauração testada, monitoramento de erros, CI, domínio e Redirect URLs, revisão jurídica e dados comerciais. A `main` continua no `88cdfea`, incompatível com a `0023`, até a integração descrita em [PLANO_INTEGRACAO_MAIN.md](./PLANO_INTEGRACAO_MAIN.md).
 
-Sem verificação: specs da demonstração e recuperação de falha de migration em um projeto Supabase.
+Resíduos aceitos no desenvolvimento: usuários de teste bloqueados, registros imutáveis de auditoria e cobrança, e a loja `manual9a` com o pedido #1. Na demonstração, a conta temporária bloqueada `42c5cf2d…` conserva um fator TOTP.
 
-Resíduos aceitos no desenvolvimento: usuários de teste bloqueados, registros imutáveis de auditoria e cobrança, e a loja `manual9a` com o pedido #1.
+## Encerramento do lote 1
+
+Encerrado em 30/11/2026: demonstração com o frontend `f522e56` e as migrations `0019` a `0023`; MFA com dois fatores no SuperAdmin, ambos usados no site publicado, e painel conferido pelo responsável. Detalhes em [PLANO_ATUALIZACAO_DEMO.md](./PLANO_ATUALIZACAO_DEMO.md).
+
+Validações pendentes, que não foram executadas:
+
+| Pendência | Motivo | Quando |
+| --- | --- | --- |
+| Cadastro de estabelecimento com link do proprietário (`0019`) na demonstração | Cria dados permanentes de auditoria | lote 2 |
+| Criação, mudança de status e confirmação de pagamento de pedidos na demonstração, inclusive a exigência de versão | Lojas bloqueadas e nenhum pedido | lote 2, ao liberar uma loja com autorização |
+| Troca automática do service worker antigo pelo novo no site publicado | Testada somente em servidor local, com os builds reais | próxima visita em um navegador que usou a versão antiga |
+| Specs `demo-env` e `user-journey-demo` | Criam contas e estabelecimentos temporários | com autorização própria |
+| Perda de um fator MFA: remover o perdido e cadastrar outro | Os dois fatores entram; a substituição não foi exercitada | lote 7 |
+| Rollback do banco e recuperação de falha de migration em um projeto Supabase | Ensaiados somente em PostgreSQL local | lote 7 |
+| Cadastro com confirmação e recuperação de senha com e-mail real | Sem SMTP próprio | lote 4 |
 
 ## Plano de correção
 
@@ -75,6 +90,17 @@ Resíduos aceitos no desenvolvimento: usuários de teste bloqueados, registros i
 | 4 | F5, S4 | SMTP próprio, revisão do cadastro aberto e testes manuais com e-mail real | Convite e recuperação sem MFA aprovados | conta no provedor e configuração do Auth |
 | 5 | V1 a V6 | Correções visuais, reproduzindo V6 antes | Teste por correção não trivial e conferência manual em tela estreita | local |
 | 6 | U1, U2, F8, F9 | Avanço rápido, animações e ajustes técnicos | Controle de versão e bloqueio offline preservados; movimento reduzido respeitado | local |
-| 7 | S5, S6, S7 e produção | Endurecimento e preparação da produção | Checklist de produção concluído | própria para cada ação remota |
+| 7 | S5, S6, S7, S8 e produção | Separação definitiva entre credenciais pessoais e de testes, endurecimento e preparação da produção | Critérios do S8 abaixo e checklist de produção concluídos | própria para cada ação remota |
 
-O lote 5 não depende dos lotes 1 a 4 e pode ser antecipado se a prioridade for demonstrar o produto.
+O lote 5 não depende dos lotes 1 a 4 e pode ser antecipado se a prioridade for demonstrar o produto. O S8 também não depende dos lotes anteriores e, por ser P1, pode ser antecipado.
+
+### Proibição até a resolução do S8
+
+**Não executar `scripts/provision-demo-accounts.mjs`.** Determinação do responsável em 30/11/2026, válida até o S8 ser concluído e conferido. O script redefine a senha da conta indicada em `DEMO_SUPERADMIN_EMAIL`, o único SuperAdmin da demonstração, e concede o privilégio; também redefine as senhas do proprietário e do operador. A proibição é documental: o script não tem trava no código.
+
+### Critérios do S8
+
+1. Nenhum arquivo `.env` guarda e-mail, senha ou outro acesso da conta administrativa de uma pessoa. `DEMO_SUPERADMIN_EMAIL` e `DEMO_SUPERADMIN_PASSWORD` saem de `.env.demo.local`, de `.env.demo.example` e do script de provisionamento.
+2. O script de provisionamento não cria, não redefine e não promove SuperAdmin. Testes que precisam desse privilégio continuam criando uma conta descartável e a apagando.
+3. Chaves `service_role` e senhas de banco deixam de ficar gravadas em arquivo: são fornecidas somente ao processo, a partir de um gerenciador de senhas, em cada execução autorizada. Os testes remotos passam a aceitá-las por variável de ambiente.
+4. Depois da separação: trocar a senha do SuperAdmin, preservando os fatores MFA, e rotacionar as chaves e senhas que estiveram em arquivo. Conferir antes o tipo de chave em uso: a rotação das chaves antigas, baseadas no segredo JWT, também troca a chave `anon` e exige novo build do frontend.

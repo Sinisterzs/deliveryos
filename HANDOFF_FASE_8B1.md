@@ -2,6 +2,7 @@
 
 ## Estado
 - Branch `feat/phase8b1-reliability`. Checkpoint da 8B: commit `efc02f2`; 8B.1 e 8B.2: commit `7124b0b`; 8B.3: commit `e1ef364`; 8B.4 e Fase 9A em commits locais posteriores.
+- **Proibido executar `scripts/provision-demo-accounts.mjs` até a resolução do S8** ([PLANO_CORRECOES_9A.md](./PLANO_CORRECOES_9A.md)): ele redefine a senha do SuperAdmin da demonstração.
 - Sem push. Em 30/11/2026 o commit `f522e56` foi publicado na demonstração. Em 29/11/2026 as migrations `0016` a `0023` foram aplicadas somente no desenvolvimento (Fase 9A).
 - Demonstração: em 30/11/2026 recebeu o frontend `f522e56` e as migrations `0019` a `0023` ([PLANO_ATUALIZACAO_DEMO.md](./PLANO_ATUALIZACAO_DEMO.md)). Desenvolvimento e demonstração estão na `0023`; a `main` continua no `88cdfea`.
 - **A `main` é incompatível com a `0023`**: ver [DEPLOYMENT.md](./DEPLOYMENT.md), seção 3.
@@ -32,7 +33,7 @@
 | Limpeza dos testes remotos parava na primeira falha | Passos isolados; privilégio retirado de todo usuário criado |
 
 ## Próximos passos (cada um exige autorização)
-1. Levar à `main` o código publicado, com autorização para push e merge. Até lá, manter pausadas as implantações automáticas do Cloudflare.
+1. Levar à `main` o código publicado, conforme [PLANO_INTEGRACAO_MAIN.md](./PLANO_INTEGRACAO_MAIN.md), com autorização para cada passo. Até lá, manter pausadas as implantações automáticas do Cloudflare.
 2. Criar o projeto de produção.
 
 ## Não verificado
